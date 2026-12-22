@@ -1,3 +1,4 @@
+
 const form = document.querySelector("#chat-form");
 const input = document.querySelector("#message-input");
 const messages = document.querySelector("#messages");
@@ -32,12 +33,12 @@ async function send(text) {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "AI service error");
+      throw new Error(data.error || "HTTP " + response.status);
     }
 
-    reply.textContent = data.reply || "Please try again.";
+    reply.textContent = data.reply || "No reply received.";
   } catch (error) {
-    reply.textContent = "Sorry, I couldn't connect. Please try again.";
+    reply.textContent = "Debug error: " + error.message;
     console.error(error);
   } finally {
     input.disabled = false;
@@ -53,4 +54,3 @@ form.addEventListener("submit", event => {
 document.querySelectorAll("[data-prompt]").forEach(button => {
   button.addEventListener("click", () => send(button.dataset.prompt));
 });
-
