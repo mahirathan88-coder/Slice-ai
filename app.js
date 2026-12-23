@@ -24,15 +24,161 @@ const memoryPage = document.querySelector("#memory-page");
 const pageTitle = document.querySelector("#page-title");
 
 let token = localStorage.getItem("slice_token");
-let currentUser = JSON.parse(
-  localStorage.getItem("slice_user") || "null"
-);
+let currentUser = JSON.parse(localStorage.getItem("slice_user") || "null");
 
 let chats = [];
 let currentChatId = null;
 let busy = false;
 
+// SAFE FORMATTING FOR AI RESPONSES
+
+function appendInline(text, parent) {
+  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+  let lastIndex = 0;
+  let match;
+
+  while ((match = pattern.exec(text)) !== null) {
+    parent.append(
+      document.createTextNode(text.slice(lastIndex, match.index))
+    );
+
+    const token = match[0];
+    let element;
+
+    if (token.startsWith("**")) {
+      element = document.createElement("strong");
+      element.textContent = token.slice(2, -2);
+    } else if (token.startsWith("*")) {
+      element = document.createElement("em");
+      element.textContent = token.slice(1, -1);
+    } else {
+      element = document.createElement("code");
+      element.textContent = token.slice(1, -1);
+    }
+
+    parent.append(element);
+    lastIndex = pattern.lastIndex;
+  }
+
+  parent.append(document.createTextNode(text.slice(lastIndex)));
+}
+
+function renderFormattedText(text) {
+  const container = document.createElement("div");
+  container.className = "formatted-response";
+
+  const lines = String(text || "").split("\n");
+
+  let paragraph = [];
+  let list = null;
+  let listType = null;
+  let codeBlock = false;
+  let codeLines = [];
+
+  function flushParagraph() {
+    if (!paragraph.length) return;
+
+    const p = document.createElement("p");
+    appendInline(paragraph.join(" "), p);
+    container.append(p);
+    paragraph = [];
+  }
+
+  function flushList() {
+    if (!list) return;
+
+    container.append(list);
+    list = null;
+    listType = null;
+  }
+
+  function flushCode() {
+    const pre = document.createElement("pre");
+    const code = document.createElement("code");
+    code.textContent = codeLines.join("\n");
+    pre.append(code);
+    container.append(pre);
+    codeLines = [];
+  }
+
+  for (const line of lines) {
+    if (line.trim().startsWith("```")) {
+      flushParagraph();
+      flushList();
+
+      if (codeBlock) {
+        flushCode();
+      }
+
+      codeBlock = !codeBlock;
+      continue;
+    }
+
+    if (codeBlock) {
+      codeLines.push(line);
+      continue;
+    }
+
+    if (!line.trim()) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+
+    if (heading) {
+      flushParagraph();
+      flushList();
+
+      const h = document.createElement(
+        "h" + heading[1].length
+      );
+
+      appendInline(heading[2], h);
+      container.append(h);
+      continue;
+    }
+
+    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
+    const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+
+    if (bullet || numbered) {
+      flushParagraph();
+
+      const type = bullet ? "ul" : "ol";
+
+      if (list && listType !== type) {
+        flushList();
+      }
+
+      if (!list) {
+        list = document.createElement(type);
+        listType = type;
+      }
+
+      const li = document.createElement("li");
+      appendInline((bullet || numbered)[1], li);
+      list.append(li);
+      continue;
+    }
+
+    flushList();
+    paragraph.push(line.trim());
+  }
+
+  flushParagraph();
+  flushList();
+
+  if (codeBlock) {
+    flushCode();
+  }
+
+  return container;
+}
+
 // BACKEND API
+
 async function api(data, authenticated = false) {
   const headers = {
     "Content-Type": "application/json"
@@ -64,6 +210,7 @@ async function api(data, authenticated = false) {
 }
 
 // AUTHENTICATION
+
 function showAuth() {
   authScreen.hidden = false;
   chatScreen.hidden = true;
@@ -84,10 +231,7 @@ function saveLogin(result) {
   currentUser = result.user;
 
   localStorage.setItem("slice_token", token);
-  localStorage.setItem(
-    "slice_user",
-    JSON.stringify(currentUser)
-  );
+  localStorage.setItem("slice_user", JSON.stringify(currentUser));
 
   authStatus.textContent = "";
 
@@ -110,7 +254,6 @@ document.querySelector("#show-register").addEventListener("click", () => {
 
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
-
   authStatus.textContent = "Logging in...";
 
   try {
@@ -129,7 +272,6 @@ loginForm.addEventListener("submit", async event => {
 
 registerForm.addEventListener("submit", async event => {
   event.preventDefault();
-
   authStatus.textContent = "Creating account...";
 
   try {
@@ -148,6 +290,7 @@ registerForm.addEventListener("submit", async event => {
 });
 
 // CHAT STORAGE
+
 function getStorageKey() {
   return "slice_chats_" + (currentUser?.email || "guest");
 }
@@ -230,7 +373,14 @@ function renderMessages() {
     const item = document.createElement("div");
 
     item.className = "message " + message.role;
-    item.textContent = message.text;
+
+    // Format assistant responses safely.
+    // User messages remain plain text.
+    if (message.role === "assistant") {
+      item.append(renderFormattedText(message.text));
+    } else {
+      item.textContent = message.text;
+    }
 
     messages.append(item);
   });
@@ -257,6 +407,7 @@ function addChatMessage(role, text) {
 }
 
 // PAGE NAVIGATION
+
 function showChatPage() {
   chatPage.hidden = false;
   memoryPage.hidden = true;
@@ -297,6 +448,7 @@ document.querySelector("#menu-button").addEventListener("click", () => {
 });
 
 // AI CHAT
+
 async function send(text) {
   const value = text.trim();
 
@@ -335,6 +487,8 @@ async function send(text) {
         memory
       }, true);
 
+      thinking.remove();
+
       addChatMessage(
         "assistant",
         result.message || "Memory saved successfully!"
@@ -348,13 +502,13 @@ async function send(text) {
         message: value
       }, true);
 
+      thinking.remove();
+
       addChatMessage(
         "assistant",
         result.reply || "No reply received."
       );
     }
-
-    thinking.remove();
 
   } catch (error) {
     thinking.textContent = "Error: " + error.message;
@@ -385,6 +539,7 @@ document.querySelectorAll("[data-prompt]").forEach(button => {
 });
 
 // MEMORY
+
 function renderMemories(memories) {
   memoryList.replaceChildren();
 
@@ -482,6 +637,7 @@ document.querySelector("#refresh-memories").addEventListener(
 );
 
 // LOGOUT
+
 async function logout() {
   try {
     await api({
@@ -508,6 +664,7 @@ document.querySelector("#logout-button").addEventListener(
 );
 
 // START APPLICATION
+
 async function startApp() {
   if (!token || !currentUser) {
     showAuth();
