@@ -5,107 +5,113 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101426">
-  <title>SLICE AI — Your Personal AI Assistant</title>
+  <title>SLICE AI</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="app">
-    <header>
-      <div class="logo">S<span>·</span>AI</div>
-      <div>
-        <h1>SLICE AI</h1>
-        <p>Your personal AI workspace</p>
-      </div>
-    </header>
+  <div class="layout">
 
-    <!-- ACCOUNT SCREEN -->
-    <section id="auth-screen" class="hero">
-      <p class="eyebrow">YOUR IDEAS. YOUR AI.</p>
-      <h2>Welcome to SLICE AI</h2>
-      <p class="intro">Create your personal account or log in to continue.</p>
-
-      <div class="suggestions">
-        <button type="button" id="show-login">Login</button>
-        <button type="button" id="show-register">Create account</button>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="logo">S</div>
+        <strong>SLICE AI</strong>
       </div>
 
-      <form id="login-form">
-        <h3>Login</h3>
-        <input id="login-email" type="email" placeholder="Email address" required>
-        <input id="login-password" type="password" placeholder="Password" required>
-        <button type="submit">Login to SLICE</button>
-      </form>
+      <button id="new-chat" class="side-button">＋ New chat</button>
+      <button id="show-chat" class="side-button">◫ Chat</button>
+      <button id="show-memory" class="side-button">🧠 Memory</button>
 
-      <form id="register-form" hidden>
-        <h3>Create your account</h3>
-        <input id="register-name" type="text" placeholder="Your name" maxlength="60" required>
-        <input id="register-email" type="email" placeholder="Email address" required>
-        <input id="register-password" type="password" placeholder="Create password (12+ characters)" minlength="12" maxlength="128" required>
-        <button type="submit">Create account</button>
-      </form>
+      <div class="history-heading">Recent chats</div>
+      <div id="history-list" class="history-list"></div>
 
-      <p id="auth-status" role="status"></p>
-    </section>
-
-    <!-- CHAT SCREEN -->
-    <section id="chat-screen" class="hero" hidden>
-      <div class="account-bar">
-        <span id="account-name"></span>
-        <button type="button" id="logout-button">Logout</button>
+      <div class="sidebar-bottom">
+        <span id="account-name">My account</span>
+        <button id="logout-button" class="side-button">Log out</button>
       </div>
+    </aside>
 
-      <h2>What can I help you with?</h2>
-      <p class="intro">Your personal assistant for learning, research, planning and building ideas.</p>
+    <main class="main">
+      <header class="topbar">
+        <button id="menu-button" aria-label="Open menu">☰</button>
+        <strong id="page-title">SLICE AI</strong>
+        <span class="online">● Online</span>
+      </header>
 
-      <div class="suggestions">
-        <button data-prompt="Help me learn something new">Help me learn</button>
-        <button data-prompt="Help me research an idea">Research an idea</button>
-        <button data-prompt="Help me plan a project">Plan a project</button>
-      </div>
+      <section id="auth-screen" class="auth-screen">
+        <div class="auth-card">
+          <div class="logo large">S</div>
+          <h1>Welcome to SLICE AI</h1>
+          <p>Your personal AI workspace.</p>
 
-      <!-- MEMORY MANAGER -->
-      <section id="memory-section" class="memory-section">
-        <div class="memory-heading">
-          <div>
-            <h3>🧠 SLICE Memory</h3>
-            <p>Your saved personal memories</p>
+          <div class="auth-tabs">
+            <button type="button" id="show-login">Login</button>
+            <button type="button" id="show-register">Create account</button>
           </div>
-          <button type="button" id="refresh-memories">Refresh</button>
-        </div>
 
-        <form id="memory-form">
-          <input
-            id="memory-input"
-            type="text"
-            maxlength="2000"
-            placeholder="What should SLICE remember?"
-            required
-          >
-          <button type="submit">Save memory</button>
-        </form>
+          <form id="login-form">
+            <input id="login-email" type="email" placeholder="Email address" required>
+            <input id="login-password" type="password" placeholder="Password" required>
+            <button type="submit">Login to SLICE</button>
+          </form>
 
-        <p id="memory-status" role="status"></p>
+          <form id="register-form" hidden>
+            <input id="register-name" type="text" placeholder="Your name" maxlength="60" required>
+            <input id="register-email" type="email" placeholder="Email address" required>
+            <input id="register-password" type="password" placeholder="Create password (12+ characters)" minlength="12" maxlength="128" required>
+            <button type="submit">Create account</button>
+          </form>
 
-        <div id="memory-list" aria-live="polite">
-          <p>Log in to view your memories.</p>
+          <p id="auth-status" role="status"></p>
         </div>
       </section>
 
-      <!-- CHAT -->
-      <section class="chat" aria-label="Chat">
-        <div id="messages" class="messages">
-          <p class="welcome">Hello! I'm SLICE AI. Welcome to your personal AI workspace.</p>
-        </div>
+      <section id="chat-screen" class="workspace" hidden>
+        <section id="chat-page" class="page">
+          <div id="welcome-area" class="welcome-area">
+            <div class="welcome-icon">S</div>
+            <h1>What can I help you with?</h1>
+            <p>Ask anything. Learn, explore, research and create with SLICE.</p>
 
-        <form id="chat-form">
-          <input id="message-input" autocomplete="off" placeholder="Message SLICE AI…" aria-label="Message">
-          <button type="submit">Send</button>
-        </form>
+            <div class="suggestions">
+              <button data-prompt="Help me learn something new">📚 Help me learn</button>
+              <button data-prompt="Help me research an idea">🔎 Research an idea</button>
+              <button data-prompt="Help me plan a project">💡 Plan a project</button>
+            </div>
+          </div>
+
+          <div id="messages" class="messages" aria-live="polite"></div>
+
+          <div class="composer-area">
+            <form id="chat-form" class="composer">
+              <input id="message-input" autocomplete="off" placeholder="Message SLICE AI…" aria-label="Message">
+              <button type="submit" aria-label="Send message">➤</button>
+            </form>
+            <p class="disclaimer">SLICE AI can make mistakes. Check important information.</p>
+          </div>
+        </section>
+
+        <section id="memory-page" class="page memory-page" hidden>
+          <div class="memory-header">
+            <div class="welcome-icon">🧠</div>
+            <h1>SLICE Memory</h1>
+            <p>Manage information saved by your AI.</p>
+          </div>
+
+          <form id="memory-form" class="memory-form">
+            <input id="memory-input" type="text" maxlength="2000" placeholder="What should SLICE remember?" required>
+            <button type="submit">Save memory</button>
+          </form>
+
+          <p id="memory-status" role="status"></p>
+          <div id="memory-list" aria-live="polite">
+            <p>Your saved memories will appear here.</p>
+          </div>
+
+          <button type="button" id="refresh-memories">↻ Refresh memories</button>
+        </section>
       </section>
-    </section>
-
-    <p class="note">SLICE AI · Memory 3.0</p>
-  </main>
+    </main>
+  </div>
 
   <script src="app.js"></script>
 </body>
