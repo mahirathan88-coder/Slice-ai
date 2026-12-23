@@ -9,6 +9,12 @@ const authStatus = document.querySelector("#auth-status");
 const messages = document.querySelector("#messages");
 const input = document.querySelector("#message-input");
 
+const memoryForm = document.querySelector("#memory-form");
+const memoryInput = document.querySelector("#memory-input");
+const memoryList = document.querySelector("#memory-list");
+const memoryStatus = document.querySelector("#memory-status");
+const refreshMemoriesButton = document.querySelector("#refresh-memories");
+
 let token = localStorage.getItem("slice_token");
 let currentUser = JSON.parse(localStorage.getItem("slice_user") || "null");
 
@@ -25,7 +31,13 @@ async function api(data, authenticated = false) {
     body: JSON.stringify(data)
   });
 
-  const result = await response.json();
+  let result;
+
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("The server returned an invalid response.");
+  }
 
   if (!response.ok) {
     throw new Error(result.error || "Request failed.");
@@ -58,6 +70,8 @@ function saveLogin(result) {
 
   authStatus.textContent = "";
   showChat();
+
+  loadMemories();
 }
 
 document.querySelector("#show-login").addEventListener("click", () => {
@@ -118,8 +132,101 @@ function addMessage(text, className = "message") {
   return item;
 }
 
+// MEMORY MANAGER
+function renderMemories(memories) {
+  memoryList.replaceChildren();
+
+  if (!memories.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No saved memories yet. Add your first memory!";
+    memoryList.append(empty);
+    return;
+  }
+
+  memories.forEach(memory => {
+    const card = document.createElement("div");
+    card.className = "memory-card";
+
+    const text = document.createElement("p");
+    text.textContent = memory.memory;
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.textContent = "Delete";
+    removeButton.className = "memory-delete";
+
+    removeButton.addEventListener("click", async () => {
+      if (!confirm("Delete this memory?")) return;
+
+      removeButton.disabled = true;
+      memoryStatus.textContent = "Deleting memory...";
+
+      try {
+        await api({
+          action: "delete_memory",
+          memoryId: memory.id
+        }, true);
+
+        memoryStatus.textContent = "Memory deleted.";
+        await loadMemories();
+      } catch (error) {
+        memoryStatus.textContent = error.message;
+        removeButton.disabled = false;
+      }
+    });
+
+    card.append(text, removeButton);
+    memoryList.append(card);
+  });
+}
+
+async function loadMemories() {
+  if (!token) return;
+
+  memoryStatus.textContent = "Loading memories...";
+
+  try {
+    const result = await api({
+      action: "list_memories"
+    }, true);
+
+    renderMemories(result.memories || []);
+    memoryStatus.textContent = "";
+  } catch (error) {
+    memoryStatus.textContent = error.message;
+  }
+}
+
+memoryForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const memory = memoryInput.value.trim();
+
+  if (!memory) return;
+
+  memoryStatus.textContent = "Saving memory...";
+
+  try {
+    await api({
+      action: "remember",
+      memory
+    }, true);
+
+    memoryInput.value = "";
+    memoryStatus.textContent = "Memory saved successfully!";
+
+    await loadMemories();
+  } catch (error) {
+    memoryStatus.textContent = error.message;
+  }
+});
+
+refreshMemoriesButton.addEventListener("click", loadMemories);
+
+// CHAT
 async function send(text) {
   const value = text.trim();
+
   if (!value || !token) return;
 
   addMessage(value, "message user");
@@ -132,18 +239,23 @@ async function send(text) {
     let result;
 
     if (value.toLowerCase().startsWith("remember:")) {
+      const memory = value.slice(9).trim();
+
       result = await api({
         action: "remember",
-        memory: value.slice(9).trim()
+        memory
       }, true);
+
+      reply.textContent = result.message || "Memory saved!";
+      await loadMemories();
     } else {
       result = await api({
         action: "chat",
         message: value
       }, true);
-    }
 
-    reply.textContent = result.reply || "No reply received.";
+      reply.textContent = result.reply || "No reply received.";
+    }
   } catch (error) {
     reply.textContent = "Error: " + error.message;
 
@@ -169,6 +281,7 @@ document.querySelectorAll("[data-prompt]").forEach(button => {
   button.addEventListener("click", () => send(button.dataset.prompt));
 });
 
+// LOGOUT
 document.querySelector("#logout-button").addEventListener("click", async () => {
   try {
     await api({ action: "logout" }, true);
@@ -181,11 +294,11 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
 
   token = null;
   currentUser = null;
-  messages.innerHTML = "";
+  messages.replaceChildren();
   showAuth();
 });
 
-// Check whether an existing session is still valid.
+// START APP
 async function startApp() {
   if (!token || !currentUser) {
     showAuth();
@@ -195,9 +308,11 @@ async function startApp() {
   try {
     await api({ action: "list_memories" }, true);
     showChat();
+    await loadMemories();
   } catch (error) {
     localStorage.removeItem("slice_token");
     localStorage.removeItem("slice_user");
+
     token = null;
     currentUser = null;
     showAuth();
