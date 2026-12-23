@@ -30,50 +30,53 @@ let chats = [];
 let currentChatId = null;
 let busy = false;
 
-// SAFE FORMATTING FOR AI RESPONSES
-
-function appendInline(text, parent) {
-  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
-  let lastIndex = 0;
-  let match;
-
-  while ((match = pattern.exec(text)) !== null) {
-    parent.append(
-      document.createTextNode(text.slice(lastIndex, match.index))
-    );
-
-    const token = match[0];
-    let element;
-
-    if (token.startsWith("**")) {
-      element = document.createElement("strong");
-      element.textContent = token.slice(2, -2);
-    } else if (token.startsWith("*")) {
-      element = document.createElement("em");
-      element.textContent = token.slice(1, -1);
-    } else {
-      element = document.createElement("code");
-      element.textContent = token.slice(1, -1);
-    }
-
-    parent.append(element);
-    lastIndex = pattern.lastIndex;
-  }
-
-  parent.append(document.createTextNode(text.slice(lastIndex)));
-}
+// MARKDOWN FORMATTING
 
 function renderFormattedText(text) {
+  // Fix escaped Markdown symbols
+  text = String(text || "").replace(/\\([*#`])/g, "$1");
+
   const container = document.createElement("div");
   container.className = "formatted-response";
 
-  const lines = String(text || "").split("\n");
+  const lines = text.split("\n");
 
   let paragraph = [];
   let list = null;
   let listType = null;
   let codeBlock = false;
   let codeLines = [];
+
+  function appendInline(text, parent) {
+    const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = pattern.exec(text)) !== null) {
+      parent.append(
+        document.createTextNode(text.slice(lastIndex, match.index))
+      );
+
+      const token = match[0];
+      let element;
+
+      if (token.startsWith("**")) {
+        element = document.createElement("strong");
+        element.textContent = token.slice(2, -2);
+      } else if (token.startsWith("*")) {
+        element = document.createElement("em");
+        element.textContent = token.slice(1, -1);
+      } else {
+        element = document.createElement("code");
+        element.textContent = token.slice(1, -1);
+      }
+
+      parent.append(element);
+      lastIndex = pattern.lastIndex;
+    }
+
+    parent.append(document.createTextNode(text.slice(lastIndex)));
+  }
 
   function flushParagraph() {
     if (!paragraph.length) return;
@@ -95,9 +98,11 @@ function renderFormattedText(text) {
   function flushCode() {
     const pre = document.createElement("pre");
     const code = document.createElement("code");
+
     code.textContent = codeLines.join("\n");
     pre.append(code);
     container.append(pre);
+
     codeLines = [];
   }
 
@@ -125,6 +130,7 @@ function renderFormattedText(text) {
       continue;
     }
 
+    // Headings
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
 
     if (heading) {
@@ -140,6 +146,7 @@ function renderFormattedText(text) {
       continue;
     }
 
+    // Bullet and numbered lists
     const bullet = line.match(/^\s*[-*]\s+(.+)$/);
     const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
 
@@ -160,6 +167,7 @@ function renderFormattedText(text) {
       const li = document.createElement("li");
       appendInline((bullet || numbered)[1], li);
       list.append(li);
+
       continue;
     }
 
@@ -374,8 +382,6 @@ function renderMessages() {
 
     item.className = "message " + message.role;
 
-    // Format assistant responses safely.
-    // User messages remain plain text.
     if (message.role === "assistant") {
       item.append(renderFormattedText(message.text));
     } else {
