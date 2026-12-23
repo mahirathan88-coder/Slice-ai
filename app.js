@@ -1,9 +1,17 @@
-
 const form = document.querySelector("#chat-form");
 const input = document.querySelector("#message-input");
 const messages = document.querySelector("#messages");
 
-const BACKEND_URL = "https://slice-ai-backend.mahirathan88.workers.dev";
+const BACKEND_URL =
+  "https://slice-ai-backend.mahirathan88.workers.dev";
+
+// Create a persistent browser ID
+let userId = localStorage.getItem("slice_user_id");
+
+if (!userId) {
+  userId = crypto.randomUUID();
+  localStorage.setItem("slice_user_id", userId);
+}
 
 function addMessage(text, className = "message") {
   const item = document.createElement("p");
@@ -26,8 +34,13 @@ async function send(text) {
   try {
     const response = await fetch(BACKEND_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: value })
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: value,
+        userId: userId
+      })
     });
 
     const data = await response.json();
@@ -38,7 +51,7 @@ async function send(text) {
 
     reply.textContent = data.reply || "No reply received.";
   } catch (error) {
-    reply.textContent = "Debug error: " + error.message;
+    reply.textContent = "Error: " + error.message;
     console.error(error);
   } finally {
     input.disabled = false;
@@ -52,5 +65,7 @@ form.addEventListener("submit", event => {
 });
 
 document.querySelectorAll("[data-prompt]").forEach(button => {
-  button.addEventListener("click", () => send(button.dataset.prompt));
+  button.addEventListener("click", () => {
+    send(button.dataset.prompt);
+  });
 });
