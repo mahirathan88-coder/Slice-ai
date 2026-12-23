@@ -63,10 +63,40 @@
         <button data-prompt="Help me plan a project">Plan a project</button>
       </div>
 
+      <!-- MEMORY MANAGER -->
+      <section id="memory-section" class="memory-section">
+        <div class="memory-heading">
+          <div>
+            <h3>🧠 SLICE Memory</h3>
+            <p>Your saved personal memories</p>
+          </div>
+          <button type="button" id="refresh-memories">Refresh</button>
+        </div>
+
+        <form id="memory-form">
+          <input
+            id="memory-input"
+            type="text"
+            maxlength="2000"
+            placeholder="What should SLICE remember?"
+            required
+          >
+          <button type="submit">Save memory</button>
+        </form>
+
+        <p id="memory-status" role="status"></p>
+
+        <div id="memory-list" aria-live="polite">
+          <p>Log in to view your memories.</p>
+        </div>
+      </section>
+
+      <!-- CHAT -->
       <section class="chat" aria-label="Chat">
         <div id="messages" class="messages">
           <p class="welcome">Hello! I'm SLICE AI. Welcome to your personal AI workspace.</p>
         </div>
+
         <form id="chat-form">
           <input id="message-input" autocomplete="off" placeholder="Message SLICE AI…" aria-label="Message">
           <button type="submit">Send</button>
