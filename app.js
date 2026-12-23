@@ -1,25 +1,42 @@
 
 const BACKEND_URL = "https://slice-ai-backend.mahirathan88.workers.dev";
 
+// ELEMENTS
 const authScreen = document.querySelector("#auth-screen");
 const chatScreen = document.querySelector("#chat-screen");
 const loginForm = document.querySelector("#login-form");
 const registerForm = document.querySelector("#register-form");
 const authStatus = document.querySelector("#auth-status");
+
 const messages = document.querySelector("#messages");
 const input = document.querySelector("#message-input");
+const welcomeArea = document.querySelector("#welcome-area");
 
 const memoryForm = document.querySelector("#memory-form");
 const memoryInput = document.querySelector("#memory-input");
 const memoryList = document.querySelector("#memory-list");
 const memoryStatus = document.querySelector("#memory-status");
-const refreshMemoriesButton = document.querySelector("#refresh-memories");
+
+const sidebar = document.querySelector("#sidebar");
+const historyList = document.querySelector("#history-list");
+const chatPage = document.querySelector("#chat-page");
+const memoryPage = document.querySelector("#memory-page");
+const pageTitle = document.querySelector("#page-title");
 
 let token = localStorage.getItem("slice_token");
-let currentUser = JSON.parse(localStorage.getItem("slice_user") || "null");
+let currentUser = JSON.parse(
+  localStorage.getItem("slice_user") || "null"
+);
 
+let chats = [];
+let currentChatId = null;
+let busy = false;
+
+// BACKEND API
 async function api(data, authenticated = false) {
-  const headers = { "Content-Type": "application/json" };
+  const headers = {
+    "Content-Type": "application/json"
+  };
 
   if (authenticated && token) {
     headers.Authorization = "Bearer " + token;
@@ -36,7 +53,7 @@ async function api(data, authenticated = false) {
   try {
     result = await response.json();
   } catch {
-    throw new Error("The server returned an invalid response.");
+    throw new Error("Invalid server response.");
   }
 
   if (!response.ok) {
@@ -46,19 +63,20 @@ async function api(data, authenticated = false) {
   return result;
 }
 
+// AUTHENTICATION
 function showAuth() {
   authScreen.hidden = false;
   chatScreen.hidden = true;
 }
 
-function showChat() {
+function showWorkspace() {
   authScreen.hidden = true;
   chatScreen.hidden = false;
 
   document.querySelector("#account-name").textContent =
-    "Welcome, " + (currentUser?.name || "User");
+    currentUser?.name || "My account";
 
-  input.focus();
+  showChatPage();
 }
 
 function saveLogin(result) {
@@ -66,11 +84,15 @@ function saveLogin(result) {
   currentUser = result.user;
 
   localStorage.setItem("slice_token", token);
-  localStorage.setItem("slice_user", JSON.stringify(currentUser));
+  localStorage.setItem(
+    "slice_user",
+    JSON.stringify(currentUser)
+  );
 
   authStatus.textContent = "";
-  showChat();
 
+  loadChats();
+  showWorkspace();
   loadMemories();
 }
 
@@ -88,6 +110,7 @@ document.querySelector("#show-register").addEventListener("click", () => {
 
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
+
   authStatus.textContent = "Logging in...";
 
   try {
@@ -106,6 +129,7 @@ loginForm.addEventListener("submit", async event => {
 
 registerForm.addEventListener("submit", async event => {
   event.preventDefault();
+
   authStatus.textContent = "Creating account...";
 
   try {
@@ -123,22 +147,250 @@ registerForm.addEventListener("submit", async event => {
   }
 });
 
-function addMessage(text, className = "message") {
-  const item = document.createElement("p");
-  item.className = className;
-  item.textContent = text;
-  messages.append(item);
-  messages.scrollTop = messages.scrollHeight;
-  return item;
+// CHAT STORAGE
+function getStorageKey() {
+  return "slice_chats_" + (currentUser?.email || "guest");
 }
 
-// MEMORY MANAGER
+function loadChats() {
+  try {
+    chats = JSON.parse(
+      localStorage.getItem(getStorageKey()) || "[]"
+    );
+  } catch {
+    chats = [];
+  }
+
+  renderHistory();
+}
+
+function saveChats() {
+  localStorage.setItem(
+    getStorageKey(),
+    JSON.stringify(chats)
+  );
+
+  renderHistory();
+}
+
+function createChat() {
+  const chat = {
+    id: Date.now().toString(),
+    title: "New chat",
+    messages: []
+  };
+
+  chats.unshift(chat);
+  currentChatId = chat.id;
+
+  saveChats();
+  renderMessages();
+  showChatPage();
+
+  input.focus();
+}
+
+function getCurrentChat() {
+  return chats.find(chat => chat.id === currentChatId);
+}
+
+function renderHistory() {
+  historyList.replaceChildren();
+
+  chats.forEach(chat => {
+    const button = document.createElement("button");
+
+    button.className = "side-button";
+    button.textContent = "◫ " + chat.title;
+
+    button.addEventListener("click", () => {
+      currentChatId = chat.id;
+      renderMessages();
+      showChatPage();
+      sidebar.classList.remove("open");
+    });
+
+    historyList.append(button);
+  });
+}
+
+function renderMessages() {
+  messages.replaceChildren();
+
+  const chat = getCurrentChat();
+
+  if (!chat || !chat.messages.length) {
+    welcomeArea.hidden = false;
+    return;
+  }
+
+  welcomeArea.hidden = true;
+
+  chat.messages.forEach(message => {
+    const item = document.createElement("div");
+
+    item.className = "message " + message.role;
+    item.textContent = message.text;
+
+    messages.append(item);
+  });
+
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function addChatMessage(role, text) {
+  const chat = getCurrentChat();
+
+  if (!chat) return;
+
+  chat.messages.push({
+    role,
+    text
+  });
+
+  if (chat.messages.length === 1 && role === "user") {
+    chat.title = text.slice(0, 35);
+  }
+
+  saveChats();
+  renderMessages();
+}
+
+// PAGE NAVIGATION
+function showChatPage() {
+  chatPage.hidden = false;
+  memoryPage.hidden = true;
+
+  pageTitle.textContent = "SLICE AI";
+
+  renderMessages();
+  sidebar.classList.remove("open");
+}
+
+function showMemoryPage() {
+  chatPage.hidden = true;
+  memoryPage.hidden = false;
+
+  pageTitle.textContent = "SLICE Memory";
+
+  loadMemories();
+  sidebar.classList.remove("open");
+}
+
+document.querySelector("#show-chat").addEventListener(
+  "click",
+  showChatPage
+);
+
+document.querySelector("#show-memory").addEventListener(
+  "click",
+  showMemoryPage
+);
+
+document.querySelector("#new-chat").addEventListener("click", () => {
+  createChat();
+  sidebar.classList.remove("open");
+});
+
+document.querySelector("#menu-button").addEventListener("click", () => {
+  sidebar.classList.toggle("open");
+});
+
+// AI CHAT
+async function send(text) {
+  const value = text.trim();
+
+  if (!value || !token || busy) return;
+
+  if (!currentChatId || !getCurrentChat()) {
+    createChat();
+  }
+
+  busy = true;
+
+  addChatMessage("user", value);
+
+  input.value = "";
+  input.disabled = true;
+
+  const thinking = document.createElement("div");
+  thinking.className = "message assistant";
+  thinking.textContent = "SLICE AI is thinking...";
+
+  messages.append(thinking);
+  welcomeArea.hidden = true;
+
+  try {
+    let result;
+
+    if (value.toLowerCase().startsWith("remember:")) {
+      const memory = value.slice(9).trim();
+
+      if (!memory) {
+        throw new Error("Please write something to remember.");
+      }
+
+      result = await api({
+        action: "remember",
+        memory
+      }, true);
+
+      addChatMessage(
+        "assistant",
+        result.message || "Memory saved successfully!"
+      );
+
+      await loadMemories();
+
+    } else {
+      result = await api({
+        action: "chat",
+        message: value
+      }, true);
+
+      addChatMessage(
+        "assistant",
+        result.reply || "No reply received."
+      );
+    }
+
+    thinking.remove();
+
+  } catch (error) {
+    thinking.textContent = "Error: " + error.message;
+
+    if (error.message === "Please log in again.") {
+      logout();
+    }
+
+  } finally {
+    busy = false;
+    input.disabled = false;
+    input.focus();
+  }
+}
+
+document.querySelector("#chat-form").addEventListener(
+  "submit",
+  event => {
+    event.preventDefault();
+    send(input.value);
+  }
+);
+
+document.querySelectorAll("[data-prompt]").forEach(button => {
+  button.addEventListener("click", () => {
+    send(button.dataset.prompt);
+  });
+});
+
+// MEMORY
 function renderMemories(memories) {
   memoryList.replaceChildren();
 
   if (!memories.length) {
     const empty = document.createElement("p");
-    empty.textContent = "No saved memories yet. Add your first memory!";
+    empty.textContent = "No saved memories yet.";
     memoryList.append(empty);
     return;
   }
@@ -147,19 +399,19 @@ function renderMemories(memories) {
     const card = document.createElement("div");
     card.className = "memory-card";
 
-    const text = document.createElement("p");
-    text.textContent = memory.memory;
+    const content = document.createElement("p");
+    content.textContent = memory.memory;
 
     const removeButton = document.createElement("button");
     removeButton.type = "button";
-    removeButton.textContent = "Delete";
     removeButton.className = "memory-delete";
+    removeButton.textContent = "Delete";
 
     removeButton.addEventListener("click", async () => {
       if (!confirm("Delete this memory?")) return;
 
       removeButton.disabled = true;
-      memoryStatus.textContent = "Deleting memory...";
+      memoryStatus.textContent = "Deleting...";
 
       try {
         await api({
@@ -169,13 +421,14 @@ function renderMemories(memories) {
 
         memoryStatus.textContent = "Memory deleted.";
         await loadMemories();
+
       } catch (error) {
         memoryStatus.textContent = error.message;
         removeButton.disabled = false;
       }
     });
 
-    card.append(text, removeButton);
+    card.append(content, removeButton);
     memoryList.append(card);
   });
 }
@@ -192,6 +445,7 @@ async function loadMemories() {
 
     renderMemories(result.memories || []);
     memoryStatus.textContent = "";
+
   } catch (error) {
     memoryStatus.textContent = error.message;
   }
@@ -213,78 +467,26 @@ memoryForm.addEventListener("submit", async event => {
     }, true);
 
     memoryInput.value = "";
-    memoryStatus.textContent = "Memory saved successfully!";
+    memoryStatus.textContent = "Memory saved!";
 
     await loadMemories();
+
   } catch (error) {
     memoryStatus.textContent = error.message;
   }
 });
 
-refreshMemoriesButton.addEventListener("click", loadMemories);
-
-// CHAT
-async function send(text) {
-  const value = text.trim();
-
-  if (!value || !token) return;
-
-  addMessage(value, "message user");
-  input.value = "";
-  input.disabled = true;
-
-  const reply = addMessage("SLICE AI is thinking...");
-
-  try {
-    let result;
-
-    if (value.toLowerCase().startsWith("remember:")) {
-      const memory = value.slice(9).trim();
-
-      result = await api({
-        action: "remember",
-        memory
-      }, true);
-
-      reply.textContent = result.message || "Memory saved!";
-      await loadMemories();
-    } else {
-      result = await api({
-        action: "chat",
-        message: value
-      }, true);
-
-      reply.textContent = result.reply || "No reply received.";
-    }
-  } catch (error) {
-    reply.textContent = "Error: " + error.message;
-
-    if (error.message === "Please log in again.") {
-      localStorage.removeItem("slice_token");
-      localStorage.removeItem("slice_user");
-      token = null;
-      currentUser = null;
-      showAuth();
-    }
-  } finally {
-    input.disabled = false;
-    input.focus();
-  }
-}
-
-document.querySelector("#chat-form").addEventListener("submit", event => {
-  event.preventDefault();
-  send(input.value);
-});
-
-document.querySelectorAll("[data-prompt]").forEach(button => {
-  button.addEventListener("click", () => send(button.dataset.prompt));
-});
+document.querySelector("#refresh-memories").addEventListener(
+  "click",
+  loadMemories
+);
 
 // LOGOUT
-document.querySelector("#logout-button").addEventListener("click", async () => {
+async function logout() {
   try {
-    await api({ action: "logout" }, true);
+    await api({
+      action: "logout"
+    }, true);
   } catch (error) {
     console.error(error);
   }
@@ -294,11 +496,18 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
 
   token = null;
   currentUser = null;
-  messages.replaceChildren();
-  showAuth();
-});
+  chats = [];
+  currentChatId = null;
 
-// START APP
+  showAuth();
+}
+
+document.querySelector("#logout-button").addEventListener(
+  "click",
+  logout
+);
+
+// START APPLICATION
 async function startApp() {
   if (!token || !currentUser) {
     showAuth();
@@ -306,15 +515,26 @@ async function startApp() {
   }
 
   try {
-    await api({ action: "list_memories" }, true);
-    showChat();
-    await loadMemories();
+    await api({
+      action: "list_memories"
+    }, true);
+
+    loadChats();
+
+    if (chats.length) {
+      currentChatId = chats[0].id;
+    }
+
+    showWorkspace();
+    renderMessages();
+
   } catch (error) {
     localStorage.removeItem("slice_token");
     localStorage.removeItem("slice_user");
 
     token = null;
     currentUser = null;
+
     showAuth();
   }
 }
