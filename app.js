@@ -63,7 +63,6 @@ if (voiceButton && voiceStatus) {
 
     recognition.onresult = event => {
       const transcript = event.results[0][0].transcript;
-
       input.value = transcript;
       voiceStatus.textContent =
         "Speech converted to text. Press Send!";
@@ -109,6 +108,41 @@ if (voiceButton && voiceStatus) {
           "Could not start microphone. Please try again.";
       }
     });
+  }
+}
+
+// VOICE OUTPUT
+
+function speakText(text) {
+  if (!("speechSynthesis" in window)) {
+    if (voiceStatus) {
+      voiceStatus.textContent =
+        "Voice output is not supported in this browser.";
+    }
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const cleanText = String(text || "")
+    .replace(/```[\s\S]*?```/g, "Code block omitted.")
+    .replace(/https?:\/\/\S+/g, "link")
+    .replace(/[#*_`]/g, "")
+    .replace(/\n+/g, ". ");
+
+  if (!cleanText.trim()) return;
+
+  const speech = new SpeechSynthesisUtterance(cleanText);
+  speech.lang = "en-IN";
+  speech.rate = 1;
+  speech.pitch = 1;
+
+  window.speechSynthesis.speak(speech);
+}
+
+function stopSpeaking() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
   }
 }
 
@@ -201,7 +235,6 @@ function renderFormattedText(text) {
           await navigator.clipboard.writeText(codeText);
         } else {
           const temporary = document.createElement("textarea");
-
           temporary.value = codeText;
           temporary.style.position = "fixed";
           temporary.style.opacity = "0";
@@ -212,9 +245,7 @@ function renderFormattedText(text) {
           const copied = document.execCommand("copy");
           temporary.remove();
 
-          if (!copied) {
-            throw new Error("Copy failed");
-          }
+          if (!copied) throw new Error("Copy failed");
         }
 
         copyButton.textContent = "Copied!";
@@ -247,7 +278,8 @@ function renderFormattedText(text) {
       if (codeBlock) {
         flushCode();
       } else {
-        codeLanguage = line.trim().slice(3).trim().split(/\s+/)[0] || "";
+        codeLanguage =
+          line.trim().slice(3).trim().split(/\s+/)[0] || "";
       }
 
       codeBlock = !codeBlock;
@@ -272,7 +304,6 @@ function renderFormattedText(text) {
       flushList();
 
       const h = document.createElement("h" + heading[1].length);
-
       appendInline(heading[2], h);
       container.append(h);
       continue;
@@ -286,9 +317,7 @@ function renderFormattedText(text) {
 
       const type = bullet ? "ul" : "ol";
 
-      if (list && listType !== type) {
-        flushList();
-      }
+      if (list && listType !== type) flushList();
 
       if (!list) {
         list = document.createElement(type);
@@ -298,7 +327,6 @@ function renderFormattedText(text) {
       const li = document.createElement("li");
       appendInline((bullet || numbered)[1], li);
       list.append(li);
-
       continue;
     }
 
@@ -309,9 +337,7 @@ function renderFormattedText(text) {
   flushParagraph();
   flushList();
 
-  if (codeBlock) {
-    flushCode();
-  }
+  if (codeBlock) flushCode();
 
   return container;
 }
@@ -481,7 +507,6 @@ function renderHistory() {
 
   chats.forEach(chat => {
     const button = document.createElement("button");
-
     button.className = "side-button";
     button.textContent = "◫ " + chat.title;
 
@@ -510,7 +535,6 @@ function renderMessages() {
 
   chat.messages.forEach(message => {
     const item = document.createElement("div");
-
     item.className = "message " + message.role;
 
     if (message.role === "assistant") {
@@ -626,10 +650,11 @@ async function send(text) {
 
       thinking.remove();
 
-      addChatMessage(
-        "assistant",
-        result.message || "Memory saved successfully!"
-      );
+      const reply =
+        result.message || "Memory saved successfully!";
+
+      addChatMessage("assistant", reply);
+      speakText(reply);
 
       await loadMemories();
 
@@ -641,10 +666,10 @@ async function send(text) {
 
       thinking.remove();
 
-      addChatMessage(
-        "assistant",
-        result.reply || "No reply received."
-      );
+      const reply = result.reply || "No reply received.";
+
+      addChatMessage("assistant", reply);
+      speakText(reply);
     }
 
   } catch (error) {
@@ -776,6 +801,8 @@ document.querySelector("#refresh-memories").addEventListener(
 // LOGOUT
 
 async function logout() {
+  stopSpeaking();
+
   try {
     await api({
       action: "logout"
