@@ -22,7 +22,7 @@ body {
   font-family: Inter, system-ui, Arial, sans-serif;
 }
 
-button, input, select {
+button, input, select, textarea {
   font: inherit;
 }
 
@@ -69,6 +69,13 @@ button {
   font-size: 22px;
   font-weight: 800;
   color: white;
+}
+
+.brand-logo {
+  width: 160px;
+  height: 55px;
+  object-fit: contain;
+  display: block;
 }
 
 .side-button {
@@ -120,6 +127,7 @@ button {
 
 .topbar {
   height: 62px;
+  flex-shrink: 0;
   padding: 0 25px;
   display: flex;
   align-items: center;
@@ -160,6 +168,15 @@ button {
   text-align: center;
 }
 
+.auth-logo {
+  width: 220px;
+  max-width: 80%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 20px;
+}
+
 .logo.large {
   width: 65px;
   height: 65px;
@@ -195,8 +212,7 @@ button {
   gap: 12px;
 }
 
-.auth-card input,
-.memory-form input {
+.auth-card input {
   width: 100%;
   padding: 14px;
   border: 1px solid var(--border);
@@ -205,8 +221,7 @@ button {
   color: white;
 }
 
-.auth-card form button,
-.memory-form button {
+.auth-card form button {
   padding: 13px;
   border: 0;
   border-radius: 10px;
@@ -236,6 +251,15 @@ button {
   margin: auto;
   text-align: center;
   padding: 30px 0;
+}
+
+.welcome-logo {
+  width: 180px;
+  max-width: 70%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 20px;
 }
 
 .welcome-icon {
@@ -343,6 +367,11 @@ button {
   background: var(--accent);
 }
 
+#voice-button,
+#stop-speaking-button {
+  display: none !important;
+}
+
 .voice-status {
   color: var(--muted);
   font-size: 13px;
@@ -357,10 +386,12 @@ button {
 
 /* VOICE SETTINGS */
 
-.voice-settings {
+.voice-settings,
+.voice-settings-container {
   width: 100%;
-  margin-top: 14px;
-  padding: 17px;
+  max-width: 650px;
+  margin: 25px auto;
+  padding: 25px;
   border: 1px solid var(--border);
   border-radius: 15px;
   background: #292929;
@@ -370,14 +401,17 @@ button {
   margin-top: 0;
 }
 
-.voice-settings label {
+.voice-settings label,
+.voice-settings-container label {
   display: block;
   margin: 13px 0 7px;
   color: #d0d0d0;
   font-size: 14px;
 }
 
-.voice-settings select {
+.voice-settings select,
+.voice-settings-container select {
+  width: 100%;
   padding: 9px;
   border-radius: 8px;
   background: #3a3a3a;
@@ -385,13 +419,184 @@ button {
   border: 1px solid var(--border);
 }
 
-.voice-settings input[type="range"] {
+.voice-settings input[type="range"],
+.voice-settings-container input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
 }
 
-.voice-settings input[type="checkbox"] {
+.voice-settings input[type="checkbox"],
+.voice-settings-container input[type="checkbox"] {
   accent-color: var(--accent);
+}
+
+/* SLICE AI VOICE ASSISTANT */
+
+#voice-assistant-page {
+  width: 100%;
+  min-height: calc(100vh - 62px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 35px 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(91, 75, 210, .13), transparent 48%);
+}
+
+.slice-voice-container {
+  width: 100%;
+  max-width: 650px;
+  min-height: 650px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.slice-voice-header {
+  margin-bottom: 35px;
+}
+
+.slice-voice-tag {
+  display: inline-block;
+  padding: 8px 15px;
+  border: 1px solid rgba(139, 124, 246, .35);
+  border-radius: 30px;
+  background: rgba(139, 124, 246, .1);
+  color: #b4aaff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.slice-voice-header h1 {
+  font-size: clamp(30px, 5vw, 43px);
+  letter-spacing: -1.5px;
+  margin: 18px 0 8px;
+}
+
+.slice-voice-header p {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.slice-voice-orb {
+  width: 210px;
+  height: 210px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  position: relative;
+  margin: 15px auto 30px;
+  background: radial-gradient(circle, #29234f 0%, #17152e 55%, #111 100%);
+  box-shadow:
+    0 0 25px rgba(111, 92, 255, .35),
+    0 0 70px rgba(111, 92, 255, .18),
+    inset 0 0 35px rgba(139, 124, 246, .3);
+  animation: sliceOrbFloat 4s ease-in-out infinite;
+}
+
+.slice-voice-orb::before,
+.slice-voice-orb::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 1px solid rgba(139, 124, 246, .45);
+  animation: sliceOrbRing 3s ease-out infinite;
+}
+
+.slice-voice-orb::after {
+  animation-delay: 1.5s;
+}
+
+.slice-voice-orb-inner {
+  width: 150px;
+  height: 150px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #8b7cf6, #4939ad 60%, #20204b);
+  box-shadow:
+    inset 0 0 25px rgba(255,255,255,.2),
+    0 0 35px rgba(139, 124, 246, .5);
+}
+
+.slice-voice-orb-inner span {
+  font-size: 58px;
+  filter: drop-shadow(0 0 12px rgba(255,255,255,.45));
+}
+
+#slice-voice-state {
+  font-size: 23px;
+  margin: 10px 0;
+}
+
+#slice-voice-description {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 400px;
+}
+
+.slice-voice-button {
+  min-width: 210px;
+  margin-top: 25px;
+  padding: 16px 27px;
+  border: 0;
+  border-radius: 30px;
+  background: linear-gradient(110deg, #8b7cf6, #5945d5);
+  color: white;
+  font-weight: 750;
+  font-size: 15px;
+  box-shadow: 0 7px 30px rgba(112, 91, 230, .3);
+  transition: transform .2s, box-shadow .2s;
+}
+
+.slice-voice-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 35px rgba(112, 91, 230, .5);
+}
+
+.slice-voice-stop {
+  margin-top: 12px;
+  padding: 11px 20px;
+  border: 1px solid var(--border);
+  border-radius: 25px;
+  background: #303030;
+  color: white;
+}
+
+.slice-voice-note {
+  margin-top: 25px;
+  color: #777;
+  font-size: 12px;
+}
+
+/* Voice assistant listening state.
+   JavaScript can add the "listening" class to the orb. */
+
+.slice-voice-orb.listening {
+  box-shadow:
+    0 0 35px rgba(77, 205, 255, .5),
+    0 0 100px rgba(77, 205, 255, .25);
+}
+
+.slice-voice-orb.listening .slice-voice-orb-inner {
+  background: linear-gradient(145deg, #58d9ff, #3864db 60%, #292c72);
+}
+
+.slice-voice-orb.listening::before,
+.slice-voice-orb.listening::after {
+  border-color: rgba(77, 205, 255, .65);
+  animation-duration: 1.5s;
+}
+
+.slice-voice-orb.speaking .slice-voice-orb-inner {
+  background: linear-gradient(145deg, #c17bff, #7651dc 60%, #34206d);
 }
 
 /* MEMORY */
@@ -413,8 +618,24 @@ button {
   margin: 25px 0;
 }
 
+.memory-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #1d1d1d;
+  color: white;
+}
+
 .memory-form button {
   flex-shrink: 0;
+  padding: 13px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: white;
+  font-weight: 700;
 }
 
 #memory-list {
@@ -428,6 +649,28 @@ button {
   border-radius: 10px;
   background: #303030;
   color: white;
+}
+
+/* ANIMATIONS */
+
+@keyframes sliceOrbFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.025);
+  }
+}
+
+@keyframes sliceOrbRing {
+  0% {
+    transform: scale(.85);
+    opacity: .8;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
 }
 
 /* MOBILE */
@@ -491,35 +734,41 @@ button {
   .memory-form {
     flex-direction: column;
   }
-/* Hide voice controls from the main chat */
-#voice-button,
-#stop-speaking-button {
-    display: none !important;
-}
 
-/* NEW SLICE AI LOGO */
+  #voice-assistant-page {
+    min-height: calc(100vh - 58px);
+    padding: 15px;
+  }
 
-.brand-logo {
-    width: 160px;
-    height: 55px;
-    object-fit: contain;
-    display: block;
-}
+  .slice-voice-container {
+    min-height: 570px;
+    padding: 20px 10px;
+  }
 
-.auth-logo {
-    width: 220px;
-    max-width: 80%;
-    height: auto;
-    object-fit: contain;
-    display: block;
-    margin: 0 auto 20px;
-}
+  .slice-voice-orb {
+    width: 175px;
+    height: 175px;
+  }
 
-.welcome-logo {
-    width: 180px;
-    max-width: 70%;
-    height: auto;
-    object-fit: contain;
-    display: block;
-    margin: 0 auto 20px;
+  .slice-voice-orb-inner {
+    width: 125px;
+    height: 125px;
+  }
+
+  .slice-voice-orb-inner span {
+    font-size: 48px;
+  }
+
+  .slice-voice-header {
+    margin-bottom: 25px;
+  }
+
+  .slice-voice-header h1 {
+    font-size: 32px;
+  }
+
+  .voice-settings,
+  .voice-settings-container {
+    padding: 18px;
+  }
 }
