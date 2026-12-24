@@ -98,7 +98,40 @@
             </form>
 
             <p id="voice-status" role="status" class="voice-status"></p>
+<!-- VOICE SETTINGS -->
+<section id="voice-settings" class="voice-settings">
+  <h3>🔊 Voice Settings</h3>
 
+  <label for="voice-select">Choose voice</label>
+  <select id="voice-select">
+    <option value="">Default voice</option>
+  </select>
+
+  <label for="voice-speed">Speaking speed</label>
+  <input
+    type="range"
+    id="voice-speed"
+    min="0.5"
+    max="2"
+    step="0.1"
+    value="1"
+  />
+
+  <label for="voice-pitch">Voice pitch</label>
+  <input
+    type="range"
+    id="voice-pitch"
+    min="0"
+    max="2"
+    step="0.1"
+    value="1"
+  />
+
+  <label>
+    <input type="checkbox" id="auto-speak" checked />
+    Automatically read AI replies aloud
+  </label>
+</section>
             <p class="disclaimer">SLICE AI can make mistakes. Check important information.</p>
           </div>
         </section>
