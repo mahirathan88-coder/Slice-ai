@@ -37,6 +37,7 @@ if (stopSpeakingButton) {
       voiceStatus.textContent = "SLICE stopped speaking.";
     }
   });
+}
 
 let token = localStorage.getItem("slice_token");
 let currentUser = JSON.parse(localStorage.getItem("slice_user") || "null");
@@ -121,9 +122,6 @@ if (voiceButton && voiceStatus) {
     });
   }
 }
-
-// VOICE OUTPUT
-
 
 // VOICE OUTPUT AND SETTINGS
 
