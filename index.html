@@ -84,8 +84,14 @@
           <div class="composer-area">
             <form id="chat-form" class="composer">
               <input id="message-input" autocomplete="off" placeholder="Message SLICE AI…" aria-label="Message">
+
+              <button type="button" id="voice-button" aria-label="Start voice input" title="Speak to SLICE">🎙️</button>
+
               <button type="submit" aria-label="Send message">➤</button>
             </form>
+
+            <p id="voice-status" role="status" class="voice-status"></p>
+
             <p class="disclaimer">SLICE AI can make mistakes. Check important information.</p>
           </div>
         </section>
