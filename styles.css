@@ -771,4 +771,170 @@ button {
   .voice-settings-container {
     padding: 18px;
   }
+
+/* =====================================
+   SLICE AI IMAGE GENERATOR
+===================================== */
+
+#image-generator-page {
+  width: 100%;
+  min-height: calc(100vh - 62px);
+  padding: 45px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background:
+    radial-gradient(
+      ellipse at 50% 15%,
+      rgba(139, 124, 246, .13),
+      transparent 55%
+    );
 }
+
+#image-generator-page h1 {
+  font-size: clamp(28px, 4vw, 38px);
+  letter-spacing: -1px;
+  text-align: center;
+  margin: 10px 0;
+}
+
+#image-generator-page p {
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.6;
+}
+
+#image-generator-form {
+  width: 100%;
+  max-width: 750px;
+  margin: 25px auto;
+  padding: 22px;
+  background: #292929;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, .15);
+}
+
+#image-generator-form label {
+  display: block;
+  margin-bottom: 12px;
+  font-weight: 650;
+}
+
+#image-prompt {
+  width: 100%;
+  min-height: 125px;
+  resize: vertical;
+  padding: 16px;
+  color: white;
+  background: #1d1d1d;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  outline: none;
+  line-height: 1.6;
+}
+
+#image-prompt:focus {
+  border-color: var(--accent);
+}
+
+#image-prompt-count {
+  display: block;
+  text-align: right;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 7px;
+}
+
+#generate-image-button {
+  width: 100%;
+  margin-top: 17px;
+  padding: 15px;
+  border: 0;
+  border-radius: 12px;
+  color: white;
+  background: linear-gradient(110deg, #8b7cf6, #5945d5);
+  font-weight: 750;
+  font-size: 15px;
+  transition: transform .2s, opacity .2s;
+}
+
+#generate-image-button:hover {
+  transform: translateY(-2px);
+}
+
+#generate-image-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+#image-generator-status {
+  width: 100%;
+  max-width: 750px;
+  min-height: 25px;
+  margin: 5px auto 15px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 14px;
+}
+
+#generated-image-container {
+  width: 100%;
+  max-width: 750px;
+  margin: 15px auto;
+  padding: 15px;
+  background: #292929;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+#generated-image {
+  display: block;
+  width: 100%;
+  max-height: 650px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #171717;
+}
+
+#download-generated-image {
+  display: block;
+  width: 100%;
+  margin-top: 15px;
+  padding: 14px;
+  text-align: center;
+  text-decoration: none;
+  color: white;
+  background: var(--accent);
+  border-radius: 10px;
+  font-weight: 700;
+  transition: opacity .2s;
+}
+
+#download-generated-image:hover {
+  opacity: .85;
+}
+
+/* IMAGE GENERATOR MOBILE */
+
+@media (max-width: 700px) {
+  #image-generator-page {
+    min-height: calc(100vh - 58px);
+    padding: 25px 15px;
+  }
+
+  #image-generator-form {
+    padding: 16px;
+    margin: 18px auto;
+  }
+
+  #image-prompt {
+    min-height: 110px;
+  }
+
+  #generated-image-container {
+    padding: 10px;
+  }
+}
+
