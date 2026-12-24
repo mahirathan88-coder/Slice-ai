@@ -1,4 +1,4 @@
-
+```javascript
 const BACKEND_URL = "https://slice-ai-backend.mahirathan88.workers.dev";
 
 // ELEMENTS
@@ -29,113 +29,192 @@ const voiceButton = document.querySelector("#voice-button");
 const voiceStatus = document.querySelector("#voice-status");
 const stopSpeakingButton = document.querySelector("#stop-speaking-button");
 
-if (stopSpeakingButton) {
-  stopSpeakingButton.addEventListener("click", () => {
-    stopSpeaking();
-
-    if (voiceStatus) {
-      voiceStatus.textContent = "SLICE stopped speaking.";
-    }
-  });
-}
-
-let token = localStorage.getItem("slice_token");
-let currentUser = JSON.parse(localStorage.getItem("slice_user") || "null");
-
-let chats = [];
-let currentChatId = null;
-let busy = false;
-
-// VOICE INPUT
-
-const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
-
-let recognition = null;
-let isListening = false;
-
-if (voiceButton && voiceStatus) {
-  if (!SpeechRecognition) {
-    voiceButton.disabled = true;
-    voiceStatus.textContent =
-      "Voice input is not supported in this browser. Try Chrome.";
-  } else {
-    recognition = new SpeechRecognition();
-
-    recognition.lang = "en-IN";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-
-    recognition.onstart = () => {
-      isListening = true;
-      voiceButton.textContent = "🔴";
-      voiceButton.title = "Stop listening";
-      voiceStatus.textContent = "Listening... Speak now!";
-    };
-
-    recognition.onresult = event => {
-      const transcript = event.results[0][0].transcript;
-      input.value = transcript;
-      voiceStatus.textContent =
-        "Speech converted to text. Press Send!";
-      input.focus();
-    };
-
-    recognition.onerror = event => {
-      const errors = {
-        "not-allowed":
-          "Microphone permission denied. Allow microphone access.",
-        "no-speech":
-          "No speech detected. Please try again.",
-        "audio-capture":
-          "No microphone was detected.",
-        "network":
-          "Network error. Please try again."
-      };
-
-      voiceStatus.textContent =
-        errors[event.error] || "Voice input error. Please try again.";
-    };
-
-    recognition.onend = () => {
-      isListening = false;
-      voiceButton.textContent = "🎙️";
-      voiceButton.title = "Speak to SLICE";
-    };
-
-    voiceButton.addEventListener("click", () => {
-      if (busy) return;
-
-      if (isListening) {
-        recognition.stop();
-        return;
-      }
-
-      voiceStatus.textContent = "Starting microphone...";
-
-      try {
-        recognition.start();
-      } catch (error) {
-        voiceStatus.textContent =
-          "Could not start microphone. Please try again.";
-      }
-    });
-  }
-}
-
-// VOICE OUTPUT AND SETTINGS
-
 const voiceSelect = document.querySelector("#voice-select");
 const voiceSpeed = document.querySelector("#voice-speed");
 const voicePitch = document.querySelector("#voice-pitch");
 const autoSpeak = document.querySelector("#auto-speak");
 
+// AUTHENTICATION STATE
+let token = localStorage.getItem("slice_token");
+let currentUser = JSON.parse(
+  localStorage.getItem("slice_user") || "null"
+);
+
+let chats = [];
+let currentChatId = null;
+let busy = false;
+
+// VOICE STATE
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let recognition = null;
+let isListening = false;
+let voiceModeEnabled = false;
+let isSpeaking = false;
 let availableVoices = [];
 
+// VOICE MODE BUTTON
+const voiceModeButton = document.createElement("button");
+
+voiceModeButton.type = "button";
+voiceModeButton.id = "voice-mode-button";
+voiceModeButton.textContent = "🎙️ Voice Mode";
+
+voiceModeButton.style.cssText = `
+  display: block;
+  margin: 0 auto 12px;
+  padding: 12px 22px;
+  border-radius: 14px;
+  border: 1px solid #52658a;
+  background: #172746;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+`;
+
+const composer = document.querySelector("#chat-form");
+
+if (composer && composer.parentElement) {
+  composer.parentElement.insertBefore(
+    voiceModeButton,
+    composer
+  );
+}
+
+// VOICE INPUT
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+
+  recognition.lang = "en-IN";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onstart = () => {
+    isListening = true;
+
+    if (voiceButton) {
+      voiceButton.textContent = "🔴";
+      voiceButton.title = "Stop listening";
+    }
+
+    if (voiceModeEnabled) {
+      voiceModeButton.textContent = "⏹ Stop Voice Mode";
+
+      if (voiceStatus) {
+        voiceStatus.textContent = "SLICE is listening...";
+      }
+    } else if (voiceStatus) {
+      voiceStatus.textContent = "Listening... Speak now!";
+    }
+  };
+
+  recognition.onresult = event => {
+    const transcript =
+      event.results[0][0].transcript.trim();
+
+    if (!transcript) return;
+
+    if (voiceModeEnabled) {
+      if (voiceStatus) {
+        voiceStatus.textContent = "You said: " + transcript;
+      }
+
+      send(transcript);
+    } else {
+      input.value = transcript;
+
+      if (voiceStatus) {
+        voiceStatus.textContent =
+          "Speech converted to text. Press Send!";
+      }
+
+      input.focus();
+    }
+  };
+
+  recognition.onerror = event => {
+    const errors = {
+      "not-allowed":
+        "Microphone permission denied. Allow microphone access.",
+      "no-speech":
+        "No speech detected. Please try again.",
+      "audio-capture":
+        "No microphone was detected.",
+      "network":
+        "Network error. Please try again."
+    };
+
+    if (voiceStatus) {
+      voiceStatus.textContent =
+        errors[event.error] || "Voice input error.";
+    }
+
+    if (event.error === "not-allowed") {
+      stopVoiceMode();
+    }
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+
+    if (voiceButton) {
+      voiceButton.textContent = "🎙️";
+      voiceButton.title = "Speak to SLICE";
+    }
+
+    if (voiceModeEnabled && !busy && !isSpeaking) {
+      // Wait until speech recognition has completely stopped.
+      setTimeout(() => {
+        startVoiceListening();
+      }, 500);
+    }
+  };
+
+} else {
+  if (voiceButton) {
+    voiceButton.disabled = true;
+  }
+
+  if (voiceStatus) {
+    voiceStatus.textContent =
+      "Voice input is not supported. Try Google Chrome.";
+  }
+}
+
+// NORMAL MICROPHONE BUTTON
+if (voiceButton && recognition) {
+  voiceButton.addEventListener("click", () => {
+    if (busy) return;
+
+    if (voiceModeEnabled) {
+      stopVoiceMode();
+      return;
+    }
+
+    if (isListening) {
+      recognition.stop();
+      return;
+    }
+
+    try {
+      recognition.start();
+    } catch (error) {
+      if (voiceStatus) {
+        voiceStatus.textContent =
+          "Could not start microphone. Try again.";
+      }
+    }
+  });
+}
+
+// VOICE OUTPUT
 function loadVoices() {
-  if (!("speechSynthesis" in window) || !voiceSelect) return;
+  if (!("speechSynthesis" in window)) return;
 
   availableVoices = window.speechSynthesis.getVoices();
+
+  if (!voiceSelect) return;
 
   const previousVoice = voiceSelect.value;
 
@@ -144,12 +223,16 @@ function loadVoices() {
   const defaultOption = document.createElement("option");
   defaultOption.value = "";
   defaultOption.textContent = "Default voice";
+
   voiceSelect.append(defaultOption);
 
   availableVoices.forEach((voice, index) => {
     const option = document.createElement("option");
+
     option.value = String(index);
-    option.textContent = voice.name + " (" + voice.lang + ")";
+    option.textContent =
+      voice.name + " (" + voice.lang + ")";
+
     voiceSelect.append(option);
   });
 
@@ -163,9 +246,11 @@ function loadVoices() {
 
 if ("speechSynthesis" in window) {
   loadVoices();
+
   window.speechSynthesis.onvoiceschanged = loadVoices;
 }
 
+// SPEAK TEXT
 function speakText(text) {
   if (!("speechSynthesis" in window)) {
     if (voiceStatus) {
@@ -175,7 +260,13 @@ function speakText(text) {
     return;
   }
 
-  if (autoSpeak && !autoSpeak.checked) return;
+  if (
+    autoSpeak &&
+    !autoSpeak.checked &&
+    !voiceModeEnabled
+  ) {
+    return;
+  }
 
   window.speechSynthesis.cancel();
 
@@ -203,17 +294,144 @@ function speakText(text) {
     }
   }
 
+  speech.onstart = () => {
+    isSpeaking = true;
+
+    if (voiceModeEnabled && voiceStatus) {
+      voiceStatus.textContent = "SLICE is speaking...";
+    }
+  };
+
+  speech.onend = () => {
+    isSpeaking = false;
+
+    if (voiceModeEnabled) {
+      if (voiceStatus) {
+        voiceStatus.textContent =
+          "Listening for your next question...";
+      }
+
+      setTimeout(() => {
+        startVoiceListening();
+      }, 500);
+    }
+  };
+
+  speech.onerror = () => {
+    isSpeaking = false;
+
+    if (voiceModeEnabled) {
+      if (voiceStatus) {
+        voiceStatus.textContent =
+          "Speech playback failed. Trying to listen again...";
+      }
+
+      setTimeout(() => {
+        startVoiceListening();
+      }, 1000);
+    }
+  };
+
+  isSpeaking = true;
   window.speechSynthesis.speak(speech);
 }
 
+// STOP SPEAKING
 function stopSpeaking() {
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
+
+  isSpeaking = false;
+}
+
+// START VOICE LISTENING
+function startVoiceListening() {
+  if (
+    !recognition ||
+    !voiceModeEnabled ||
+    busy ||
+    isSpeaking ||
+    isListening
+  ) {
+    return;
+  }
+
+  try {
+    recognition.start();
+  } catch (error) {
+    console.log("Could not start voice recognition:", error);
+  }
+}
+
+// START VOICE MODE
+function startVoiceMode() {
+  if (!recognition) {
+    if (voiceStatus) {
+      voiceStatus.textContent =
+        "Voice recognition is unavailable in this browser.";
+    }
+    return;
+  }
+
+  if (!("speechSynthesis" in window)) {
+    if (voiceStatus) {
+      voiceStatus.textContent =
+        "Voice output is unavailable in this browser.";
+    }
+    return;
+  }
+
+  voiceModeEnabled = true;
+
+  voiceModeButton.textContent = "⏹ Stop Voice Mode";
+
+  if (voiceStatus) {
+    voiceStatus.textContent =
+      "Starting SLICE Voice Mode...";
+  }
+
+  startVoiceListening();
+}
+
+// STOP VOICE MODE
+function stopVoiceMode() {
+  voiceModeEnabled = false;
+
+  if (recognition && isListening) {
+    recognition.stop();
+  }
+
+  stopSpeaking();
+
+  voiceModeButton.textContent = "🎙️ Voice Mode";
+
+  if (voiceStatus) {
+    voiceStatus.textContent = "Voice Mode stopped.";
+  }
+}
+
+// VOICE MODE BUTTON
+voiceModeButton.addEventListener("click", () => {
+  if (voiceModeEnabled) {
+    stopVoiceMode();
+  } else {
+    startVoiceMode();
+  }
+});
+
+// STOP SPEAKING BUTTON
+if (stopSpeakingButton) {
+  stopSpeakingButton.addEventListener("click", () => {
+    stopSpeaking();
+
+    if (voiceStatus) {
+      voiceStatus.textContent = "SLICE stopped speaking.";
+    }
+  });
 }
 
 // MARKDOWN FORMATTING
-
 function renderFormattedText(text) {
   text = String(text || "").replace(/\\([*#`])/g, "$1");
 
@@ -231,12 +449,15 @@ function renderFormattedText(text) {
 
   function appendInline(text, parent) {
     const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+
     let lastIndex = 0;
     let match;
 
     while ((match = pattern.exec(text)) !== null) {
       parent.append(
-        document.createTextNode(text.slice(lastIndex, match.index))
+        document.createTextNode(
+          text.slice(lastIndex, match.index)
+        )
       );
 
       const token = match[0];
@@ -257,14 +478,18 @@ function renderFormattedText(text) {
       lastIndex = pattern.lastIndex;
     }
 
-    parent.append(document.createTextNode(text.slice(lastIndex)));
+    parent.append(
+      document.createTextNode(text.slice(lastIndex))
+    );
   }
 
   function flushParagraph() {
     if (!paragraph.length) return;
 
     const p = document.createElement("p");
+
     appendInline(paragraph.join(" "), p);
+
     container.append(p);
     paragraph = [];
   }
@@ -273,6 +498,7 @@ function renderFormattedText(text) {
     if (!list) return;
 
     container.append(list);
+
     list = null;
     listType = null;
   }
@@ -288,6 +514,7 @@ function renderFormattedText(text) {
     code.textContent = codeLines.join("\n");
 
     const copyButton = document.createElement("button");
+
     copyButton.type = "button";
     copyButton.className = "copy-code-button";
     copyButton.textContent = "Copy";
@@ -300,7 +527,9 @@ function renderFormattedText(text) {
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(codeText);
         } else {
-          const temporary = document.createElement("textarea");
+          const temporary =
+            document.createElement("textarea");
+
           temporary.value = codeText;
           temporary.style.position = "fixed";
           temporary.style.opacity = "0";
@@ -309,9 +538,12 @@ function renderFormattedText(text) {
           temporary.select();
 
           const copied = document.execCommand("copy");
+
           temporary.remove();
 
-          if (!copied) throw new Error("Copy failed");
+          if (!copied) {
+            throw new Error("Copy failed");
+          }
         }
 
         copyButton.textContent = "Copied!";
@@ -369,7 +601,10 @@ function renderFormattedText(text) {
       flushParagraph();
       flushList();
 
-      const h = document.createElement("h" + heading[1].length);
+      const h = document.createElement(
+        "h" + heading[1].length
+      );
+
       appendInline(heading[2], h);
       container.append(h);
       continue;
@@ -383,7 +618,9 @@ function renderFormattedText(text) {
 
       const type = bullet ? "ul" : "ol";
 
-      if (list && listType !== type) flushList();
+      if (list && listType !== type) {
+        flushList();
+      }
 
       if (!list) {
         list = document.createElement(type);
@@ -391,573 +628,7 @@ function renderFormattedText(text) {
       }
 
       const li = document.createElement("li");
-      appendInline((bullet || numbered)[1], li);
-      list.append(li);
-      continue;
-    }
 
-    flushList();
-    paragraph.push(line.trim());
-  }
-
-  flushParagraph();
-  flushList();
-
-  if (codeBlock) flushCode();
-
-  return container;
-}
-
-// BACKEND API
-
-async function api(data, authenticated = false) {
-  const headers = {
-    "Content-Type": "application/json"
-  };
-
-  if (authenticated && token) {
-    headers.Authorization = "Bearer " + token;
-  }
-
-  const response = await fetch(BACKEND_URL, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(data)
-  });
-
-  let result;
-
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error("Invalid server response.");
-  }
-
-  if (!response.ok) {
-    throw new Error(result.error || "Request failed.");
-  }
-
-  return result;
-}
-
-// AUTHENTICATION
-
-function showAuth() {
-  authScreen.hidden = false;
-  chatScreen.hidden = true;
-}
-
-function showWorkspace() {
-  authScreen.hidden = true;
-  chatScreen.hidden = false;
-
-  document.querySelector("#account-name").textContent =
-    currentUser?.name || "My account";
-
-  showChatPage();
-}
-
-function saveLogin(result) {
-  token = result.token;
-  currentUser = result.user;
-
-  localStorage.setItem("slice_token", token);
-  localStorage.setItem("slice_user", JSON.stringify(currentUser));
-
-  authStatus.textContent = "";
-
-  loadChats();
-  showWorkspace();
-  loadMemories();
-}
-
-document.querySelector("#show-login").addEventListener("click", () => {
-  loginForm.hidden = false;
-  registerForm.hidden = true;
-  authStatus.textContent = "";
-});
-
-document.querySelector("#show-register").addEventListener("click", () => {
-  loginForm.hidden = true;
-  registerForm.hidden = false;
-  authStatus.textContent = "";
-});
-
-loginForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  authStatus.textContent = "Logging in...";
-
-  try {
-    const result = await api({
-      action: "login",
-      email: document.querySelector("#login-email").value,
-      password: document.querySelector("#login-password").value
-    });
-
-    saveLogin(result);
-    loginForm.reset();
-  } catch (error) {
-    authStatus.textContent = error.message;
-  }
-});
-
-registerForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  authStatus.textContent = "Creating account...";
-
-  try {
-    const result = await api({
-      action: "register",
-      name: document.querySelector("#register-name").value,
-      email: document.querySelector("#register-email").value,
-      password: document.querySelector("#register-password").value
-    });
-
-    saveLogin(result);
-    registerForm.reset();
-  } catch (error) {
-    authStatus.textContent = error.message;
-  }
-});
-
-// CHAT STORAGE
-
-function getStorageKey() {
-  return "slice_chats_" + (currentUser?.email || "guest");
-}
-
-function loadChats() {
-  try {
-    chats = JSON.parse(
-      localStorage.getItem(getStorageKey()) || "[]"
-    );
-  } catch {
-    chats = [];
-  }
-
-  renderHistory();
-}
-
-function saveChats() {
-  localStorage.setItem(
-    getStorageKey(),
-    JSON.stringify(chats)
-  );
-
-  renderHistory();
-}
-
-function createChat() {
-  const chat = {
-    id: Date.now().toString(),
-    title: "New chat",
-    messages: []
-  };
-
-  chats.unshift(chat);
-  currentChatId = chat.id;
-
-  saveChats();
-  renderMessages();
-  showChatPage();
-
-  input.focus();
-}
-
-function getCurrentChat() {
-  return chats.find(chat => chat.id === currentChatId);
-}
-
-function renderHistory() {
-  historyList.replaceChildren();
-
-  chats.forEach(chat => {
-    const button = document.createElement("button");
-    button.className = "side-button";
-    button.textContent = "◫ " + chat.title;
-
-    button.addEventListener("click", () => {
-      currentChatId = chat.id;
-      renderMessages();
-      showChatPage();
-      sidebar.classList.remove("open");
-    });
-
-    historyList.append(button);
-  });
-}
-
-function renderMessages() {
-  messages.replaceChildren();
-
-  const chat = getCurrentChat();
-
-  if (!chat || !chat.messages.length) {
-    welcomeArea.hidden = false;
-    return;
-  }
-
-  welcomeArea.hidden = true;
-
-  chat.messages.forEach(message => {
-    const item = document.createElement("div");
-    item.className = "message " + message.role;
-
-    if (message.role === "assistant") {
-      item.append(renderFormattedText(message.text));
-    } else {
-      item.textContent = message.text;
-    }
-
-    messages.append(item);
-  });
-
-  messages.scrollTop = messages.scrollHeight;
-}
-
-function addChatMessage(role, text) {
-  const chat = getCurrentChat();
-
-  if (!chat) return;
-
-  chat.messages.push({
-    role,
-    text
-  });
-
-  if (chat.messages.length === 1 && role === "user") {
-    chat.title = text.slice(0, 35);
-  }
-
-  saveChats();
-  renderMessages();
-}
-
-// PAGE NAVIGATION
-
-function showChatPage() {
-  chatPage.hidden = false;
-  memoryPage.hidden = true;
-
-  if (voicePage) {
-    voicePage.hidden = true;
-  }
-
-  pageTitle.textContent = "SLICE AI";
-
-  renderMessages();
-  sidebar.classList.remove("open");
-}
-
-function showMemoryPage() {
-  chatPage.hidden = true;
-  memoryPage.hidden = false;
-
-  if (voicePage) {
-    voicePage.hidden = true;
-  }
-
-  pageTitle.textContent = "SLICE Memory";
-
-  loadMemories();
-  sidebar.classList.remove("open");
-}
-
-function showVoicePage() {
-  if (!voicePage) {
-    console.error("Voice Settings page was not found in index.html");
-    return;
-  }
-
-  chatPage.hidden = true;
-  memoryPage.hidden = true;
-  voicePage.hidden = false;
-
-  pageTitle.textContent = "Voice Settings";
-
-  loadVoices();
-  sidebar.classList.remove("open");
-}
-
-document.querySelector("#show-chat").addEventListener(
-  "click",
-  showChatPage
-);
-
-document.querySelector("#show-memory").addEventListener(
-  "click",
-  showMemoryPage
-);
-
-const showVoiceButton = document.querySelector("#show-voice");
-
-if (showVoiceButton) {
-  showVoiceButton.addEventListener("click", showVoicePage);
-}
-
-document.querySelector("#new-chat").addEventListener("click", () => {
-  createChat();
-  sidebar.classList.remove("open");
-});
-
-document.querySelector("#menu-button").addEventListener("click", () => {
-  sidebar.classList.toggle("open");
-});
-
-// AI CHAT
-
-async function send(text) {
-  const value = text.trim();
-
-  if (!value || !token || busy) return;
-
-  if (!currentChatId || !getCurrentChat()) {
-    createChat();
-  }
-
-  busy = true;
-
-  addChatMessage("user", value);
-
-  input.value = "";
-  input.disabled = true;
-
-  const thinking = document.createElement("div");
-  thinking.className = "message assistant";
-  thinking.textContent = "SLICE AI is thinking...";
-
-  messages.append(thinking);
-  welcomeArea.hidden = true;
-
-  try {
-    let result;
-
-    if (value.toLowerCase().startsWith("remember:")) {
-      const memory = value.slice(9).trim();
-
-      if (!memory) {
-        throw new Error("Please write something to remember.");
-      }
-
-      result = await api({
-        action: "remember",
-        memory
-      }, true);
-
-      thinking.remove();
-
-      const reply =
-        result.message || "Memory saved successfully!";
-
-      addChatMessage("assistant", reply);
-      speakText(reply);
-
-      await loadMemories();
-
-    } else {
-      result = await api({
-        action: "chat",
-        message: value
-      }, true);
-
-      thinking.remove();
-
-      const reply = result.reply || "No reply received.";
-
-      addChatMessage("assistant", reply);
-      speakText(reply);
-    }
-
-  } catch (error) {
-    thinking.textContent = "Error: " + error.message;
-
-    if (error.message === "Please log in again.") {
-      logout();
-    }
-
-  } finally {
-    busy = false;
-    input.disabled = false;
-    input.focus();
-  }
-}
-
-document.querySelector("#chat-form").addEventListener(
-  "submit",
-  event => {
-    event.preventDefault();
-    send(input.value);
-  }
-);
-
-document.querySelectorAll("[data-prompt]").forEach(button => {
-  button.addEventListener("click", () => {
-    send(button.dataset.prompt);
-  });
-});
-
-// MEMORY
-
-function renderMemories(memories) {
-  memoryList.replaceChildren();
-
-  if (!memories.length) {
-    const empty = document.createElement("p");
-    empty.textContent = "No saved memories yet.";
-    memoryList.append(empty);
-    return;
-  }
-
-  memories.forEach(memory => {
-    const card = document.createElement("div");
-    card.className = "memory-card";
-
-    const content = document.createElement("p");
-    content.textContent = memory.memory;
-
-    const removeButton = document.createElement("button");
-    removeButton.type = "button";
-    removeButton.className = "memory-delete";
-    removeButton.textContent = "Delete";
-
-    removeButton.addEventListener("click", async () => {
-      if (!confirm("Delete this memory?")) return;
-
-      removeButton.disabled = true;
-      memoryStatus.textContent = "Deleting...";
-
-      try {
-        await api({
-          action: "delete_memory",
-          memoryId: memory.id
-        }, true);
-
-        memoryStatus.textContent = "Memory deleted.";
-        await loadMemories();
-
-      } catch (error) {
-        memoryStatus.textContent = error.message;
-        removeButton.disabled = false;
-      }
-    });
-
-    card.append(content, removeButton);
-    memoryList.append(card);
-  });
-}
-
-async function loadMemories() {
-  if (!token) return;
-
-  memoryStatus.textContent = "Loading memories...";
-
-  try {
-    const result = await api({
-      action: "list_memories"
-    }, true);
-
-    renderMemories(result.memories || []);
-    memoryStatus.textContent = "";
-
-  } catch (error) {
-    memoryStatus.textContent = error.message;
-  }
-}
-
-memoryForm.addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const memory = memoryInput.value.trim();
-
-  if (!memory) return;
-
-  memoryStatus.textContent = "Saving memory...";
-
-  try {
-    await api({
-      action: "remember",
-      memory
-    }, true);
-
-    memoryInput.value = "";
-    memoryStatus.textContent = "Memory saved!";
-
-    await loadMemories();
-
-  } catch (error) {
-    memoryStatus.textContent = error.message;
-  }
-});
-
-document.querySelector("#refresh-memories").addEventListener(
-  "click",
-  loadMemories
-);
-
-// LOGOUT
-
-async function logout() {
-  stopSpeaking();
-
-  if (recognition && isListening) {
-    recognition.stop();
-  }
-
-  try {
-    await api({
-      action: "logout"
-    }, true);
-  } catch (error) {
-    console.error(error);
-  }
-
-  localStorage.removeItem("slice_token");
-  localStorage.removeItem("slice_user");
-
-  token = null;
-  currentUser = null;
-  chats = [];
-  currentChatId = null;
-
-  showAuth();
-}
-
-document.querySelector("#logout-button").addEventListener(
-  "click",
-  logout
-);
-
-// START APPLICATION
-
-async function startApp() {
-  if (!token || !currentUser) {
-    showAuth();
-    return;
-  }
-
-  try {
-    await api({
-      action: "list_memories"
-    }, true);
-
-    loadChats();
-
-    if (chats.length) {
-      currentChatId = chats[0].id;
-    }
-
-    showWorkspace();
-    renderMessages();
-
-  } catch (error) {
-    localStorage.removeItem("slice_token");
-    localStorage.removeItem("slice_user");
-
-    token = null;
-    currentUser = null;
-
-    showAuth();
-  }
-}
-
-startApp();
+      appendInline(
+        (bullet || numbered)[1],
+       
