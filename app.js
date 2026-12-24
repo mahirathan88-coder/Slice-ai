@@ -124,6 +124,50 @@ if (voiceButton && voiceStatus) {
 
 // VOICE OUTPUT
 
+
+// VOICE OUTPUT AND SETTINGS
+
+const voiceSelect = document.querySelector("#voice-select");
+const voiceSpeed = document.querySelector("#voice-speed");
+const voicePitch = document.querySelector("#voice-pitch");
+const autoSpeak = document.querySelector("#auto-speak");
+
+let availableVoices = [];
+
+function loadVoices() {
+  if (!("speechSynthesis" in window) || !voiceSelect) return;
+
+  availableVoices = window.speechSynthesis.getVoices();
+
+  const previousVoice = voiceSelect.value;
+
+  voiceSelect.replaceChildren();
+
+  const defaultOption = document.createElement("option");
+  defaultOption.value = "";
+  defaultOption.textContent = "Default voice";
+  voiceSelect.append(defaultOption);
+
+  availableVoices.forEach((voice, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = voice.name + " (" + voice.lang + ")";
+    voiceSelect.append(option);
+  });
+
+  if (
+    previousVoice !== "" &&
+    Number(previousVoice) < availableVoices.length
+  ) {
+    voiceSelect.value = previousVoice;
+  }
+}
+
+if ("speechSynthesis" in window) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
 function speakText(text) {
   if (!("speechSynthesis" in window)) {
     if (voiceStatus) {
@@ -132,6 +176,8 @@ function speakText(text) {
     }
     return;
   }
+
+  if (autoSpeak && !autoSpeak.checked) return;
 
   window.speechSynthesis.cancel();
 
@@ -144,9 +190,20 @@ function speakText(text) {
   if (!cleanText.trim()) return;
 
   const speech = new SpeechSynthesisUtterance(cleanText);
+
   speech.lang = "en-IN";
-  speech.rate = 1;
-  speech.pitch = 1;
+  speech.rate = Number(voiceSpeed?.value || 1);
+  speech.pitch = Number(voicePitch?.value || 1);
+
+  if (voiceSelect && voiceSelect.value !== "") {
+    const selectedVoice =
+      availableVoices[Number(voiceSelect.value)];
+
+    if (selectedVoice) {
+      speech.voice = selectedVoice;
+      speech.lang = selectedVoice.lang;
+    }
+  }
 
   window.speechSynthesis.speak(speech);
 }
