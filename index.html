@@ -23,6 +23,7 @@
       <button type="button" id="show-chat" class="side-button">◫ Chat</button>
       <button type="button" id="show-memory" class="side-button">🧠 Memory</button>
       <button type="button" id="show-voice-assistant" class="side-button">🎙️ Voice Assistant</button>
+      <button type="button" id="show-image-generator" class="side-button">🎨 Image Generator</button>
       <button type="button" id="show-voice" class="side-button">🔊 Voice Settings</button>
 
       <div class="history-heading">Recent chats</div>
@@ -144,6 +145,53 @@
             <p class="slice-voice-note">
               Keep this page open while using voice mode.
             </p>
+          </div>
+        </section>
+
+        <!-- IMAGE GENERATOR -->
+        <section id="image-generator-page" class="page" hidden>
+          <div class="image-generator-container">
+
+            <div class="image-generator-header">
+              <span class="slice-voice-tag">SLICE AI CREATIVE STUDIO</span>
+              <h1>🎨 AI Image Generator</h1>
+              <p>Turn your imagination into images.</p>
+            </div>
+
+            <form id="image-generator-form">
+              <label for="image-prompt">Describe the image you want</label>
+
+              <textarea
+                id="image-prompt"
+                rows="4"
+                maxlength="1000"
+                placeholder="Example: A futuristic city at night with glowing blue buildings, cinematic lighting..."
+                required
+              ></textarea>
+
+              <div class="image-prompt-footer">
+                <span id="image-prompt-count">0 / 1000</span>
+                <button type="submit" id="generate-image-button">
+                  ✨ Generate Image
+                </button>
+              </div>
+            </form>
+
+            <p id="image-generator-status" role="status"></p>
+
+            <div id="generated-image-container" hidden>
+              <h2>Your generated image</h2>
+
+              <img
+                id="generated-image"
+                alt="AI generated image"
+              >
+
+              <button type="button" id="download-generated-image">
+                ⬇️ Save Image
+              </button>
+            </div>
+
           </div>
         </section>
 
