@@ -14,9 +14,9 @@
 
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
+
       <div class="brand">
-        <div class="logo">S</div>
-        <strong>SLICE AI</strong>
+        <img src="logo.png" class="brand-logo" alt="SLICE AI">
       </div>
 
       <button id="new-chat" class="side-button">＋ New chat</button>
@@ -31,6 +31,7 @@
         <span id="account-name">My account</span>
         <button id="logout-button" class="side-button">Log out</button>
       </div>
+
     </aside>
 
     <!-- MAIN -->
@@ -42,10 +43,16 @@
         <span class="online">● Online</span>
       </header>
 
-      <!-- AUTHENTICATION -->
+      <!-- AUTH SCREEN -->
       <section id="auth-screen" class="auth-screen">
+
         <div class="auth-card">
-          <div class="logo large">S</div>
+
+          <img
+            src="logo.png"
+            class="auth-logo"
+            alt="SLICE AI"
+          >
 
           <h1>Welcome to SLICE AI</h1>
           <p>Your personal AI workspace.</p>
@@ -102,6 +109,7 @@
           </form>
 
           <p id="auth-status" role="status"></p>
+
         </div>
       </section>
 
@@ -112,7 +120,12 @@
         <section id="chat-page" class="page">
 
           <div id="welcome-area" class="welcome-area">
-            <div class="welcome-icon">S</div>
+
+            <img
+              src="logo.png"
+              class="welcome-logo"
+              alt="SLICE AI"
+            >
 
             <h1>What can I help you with?</h1>
 
@@ -121,6 +134,7 @@
             </p>
 
             <div class="suggestions">
+
               <button data-prompt="Help me learn something new">
                 📚 Help me learn
               </button>
@@ -132,6 +146,7 @@
               <button data-prompt="Help me plan a project">
                 💡 Plan a project
               </button>
+
             </div>
           </div>
 
@@ -141,8 +156,9 @@
             aria-live="polite"
           ></div>
 
-          <!-- MESSAGE COMPOSER -->
+          <!-- COMPOSER -->
           <div class="composer-area">
+
             <form id="chat-form" class="composer">
 
               <input
@@ -182,8 +198,8 @@
             <p class="disclaimer">
               SLICE AI can make mistakes. Check important information.
             </p>
-          </div>
 
+          </div>
         </section>
 
         <!-- MEMORY PAGE -->
@@ -195,9 +211,7 @@
 
           <div class="memory-header">
             <div class="welcome-icon">🧠</div>
-
             <h1>SLICE Memory</h1>
-
             <p>Manage information saved by your AI.</p>
           </div>
 
@@ -217,10 +231,7 @@
 
           <p id="memory-status" role="status"></p>
 
-          <div
-            id="memory-list"
-            aria-live="polite"
-          >
+          <div id="memory-list" aria-live="polite">
             <p>Your saved memories will appear here.</p>
           </div>
 
@@ -240,25 +251,19 @@
 
           <div class="memory-header">
             <div class="welcome-icon">🔊</div>
-
             <h1>Voice Settings</h1>
-
             <p>Customize how SLICE AI speaks.</p>
           </div>
 
           <div id="voice-settings" class="voice-settings">
 
-            <label for="voice-select">
-              Choose voice
-            </label>
+            <label for="voice-select">Choose voice</label>
 
             <select id="voice-select">
               <option value="">Default voice</option>
             </select>
 
-            <label for="voice-speed">
-              Speaking speed
-            </label>
+            <label for="voice-speed">Speaking speed</label>
 
             <input
               type="range"
@@ -269,9 +274,7 @@
               value="1"
             >
 
-            <label for="voice-pitch">
-              Voice pitch
-            </label>
+            <label for="voice-pitch">Voice pitch</label>
 
             <input
               type="range"
@@ -288,20 +291,16 @@
                 id="auto-speak"
                 checked
               >
-
               Automatically read AI replies aloud
             </label>
 
           </div>
-
         </section>
 
       </section>
-
     </main>
   </div>
 
-  <!-- JAVASCRIPT -->
   <script src="app.js"></script>
 
 </body>
