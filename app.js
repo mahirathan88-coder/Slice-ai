@@ -1508,3 +1508,220 @@ document.querySelectorAll("[data-prompt]").forEach(button => {
 ===================================== */
 
 console.log("SLICE AI app.js loaded successfully.");
+/* =====================================
+   SLICE AI - FREE WEB SEARCH
+===================================== */
+
+let sliceManualSearch = false;
+let sliceSearchResults = [];
+
+const sliceWebSearchButton = document.createElement("button");
+
+sliceWebSearchButton.type = "button";
+sliceWebSearchButton.id = "slice-web-search";
+sliceWebSearchButton.textContent = "🌐 Web Search: OFF";
+
+sliceWebSearchButton.style.cssText = `
+    display: block;
+    margin: 0 auto 12px;
+    padding: 11px 18px;
+    border-radius: 12px;
+    border: 1px solid #52658a;
+    background: #172746;
+    color: white;
+    cursor: pointer;
+`;
+
+sliceWebSearchButton.addEventListener("click", () => {
+    sliceManualSearch = !sliceManualSearch;
+
+    sliceWebSearchButton.textContent = sliceManualSearch
+        ? "🌐 Web Search: ON"
+        : "🌐 Web Search: OFF";
+
+    sliceWebSearchButton.style.background =
+        sliceManualSearch ? "#164e63" : "#172746";
+});
+
+if (chatForm?.parentElement) {
+    chatForm.parentElement.insertBefore(
+        sliceWebSearchButton,
+        chatForm
+    );
+}
+
+async function sliceWikipediaSearch(query) {
+    const url = new URL("https://en.wikipedia.org/w/api.php");
+
+    url.search = new URLSearchParams({
+        action: "query",
+        list: "search",
+        srsearch: query,
+        srlimit: "5",
+        format: "json",
+        origin: "*"
+    });
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error("Search service unavailable.");
+    }
+
+    const data = await response.json();
+
+    const pages = data.query?.search || [];
+
+    return pages.map(page => ({
+        title: page.title,
+        description: page.snippet
+            .replace(/<[^>]*>/g, ""),
+        url:
+            "https://en.wikipedia.org/wiki/" +
+            encodeURIComponent(page.title.replace(/ /g, "_"))
+    }));
+}
+
+function sliceDisplaySearchResults(results) {
+    if (!messages || !results.length) return;
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "message assistant-message";
+
+    const content = document.createElement("div");
+    content.className = "message-content";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "🌐 Web Search Sources";
+
+    content.append(heading);
+
+    results.forEach(result => {
+        const item = document.createElement("div");
+
+        item.style.cssText = `
+            margin: 12px 0;
+            padding: 12px;
+            border-radius: 10px;
+            background: rgba(100, 140, 200, 0.10);
+        `;
+
+        const link = document.createElement("a");
+        link.textContent = result.title;
+        link.href = result.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        link.style.color = "#80baff";
+
+        const description = document.createElement("p");
+        description.textContent = result.description;
+
+        item.append(link, description);
+        content.append(item);
+    });
+
+    wrapper.append(content);
+    messages.append(wrapper);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+/*
+   Preserve the original send() function and
+   intercept requests before they reach the backend.
+*/
+
+const sliceOriginalSend = send;
+
+send = async function(messageText) {
+    const message = String(messageText || "").trim();
+
+    if (!message || busy) return;
+
+    const keywords = [
+        "latest",
+        "today",
+        "current",
+        "currently",
+        "recent",
+        "news",
+        "update",
+        "updates",
+        "2026",
+        "2027",
+        "this week",
+        "this month",
+        "price",
+        "weather"
+    ];
+
+    const automaticSearch = keywords.some(keyword =>
+        message.toLowerCase().includes(keyword)
+    );
+
+    const searchRequested =
+        sliceManualSearch || automaticSearch;
+
+    if (!searchRequested) {
+        return sliceOriginalSend(message);
+    }
+
+    /*
+       Search results are collected first.
+       Then the original chat function is called
+       with the search information included.
+    */
+
+    busy = true;
+
+    try {
+        const results = await sliceWikipediaSearch(message);
+
+        sliceSearchResults = results;
+
+        let reference = "";
+
+        if (results.length) {
+            reference = results.map((item, index) => `
+Source ${index + 1}: ${item.title}
+URL: ${item.url}
+Information: ${item.description}
+`).join("\n");
+        } else {
+            reference = "No matching Wikipedia results were found.";
+        }
+
+        const enhancedMessage = `
+${message}
+
+WEB SEARCH REFERENCE:
+${reference}
+
+Use the reference information when answering.
+Do not claim information is current unless the sources support it.
+`;
+
+        busy = false;
+
+        await sliceOriginalSend(enhancedMessage);
+
+        if (results.length) {
+            sliceDisplaySearchResults(results);
+        } else {
+            appendMessage(
+                "assistant",
+                "No matching Wikipedia sources were found."
+            );
+        }
+
+    } catch (error) {
+        console.error("SLICE Web Search:", error);
+
+        busy = false;
+
+        await sliceOriginalSend(message);
+    }
+};
+
+console.log("SLICE AI Web Search loaded successfully.");
