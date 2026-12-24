@@ -23,12 +23,94 @@ const chatPage = document.querySelector("#chat-page");
 const memoryPage = document.querySelector("#memory-page");
 const pageTitle = document.querySelector("#page-title");
 
+// VOICE ELEMENTS
+const voiceButton = document.querySelector("#voice-button");
+const voiceStatus = document.querySelector("#voice-status");
+
 let token = localStorage.getItem("slice_token");
 let currentUser = JSON.parse(localStorage.getItem("slice_user") || "null");
 
 let chats = [];
 let currentChatId = null;
 let busy = false;
+
+// VOICE INPUT
+
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let recognition = null;
+let isListening = false;
+
+if (voiceButton && voiceStatus) {
+  if (!SpeechRecognition) {
+    voiceButton.disabled = true;
+    voiceStatus.textContent =
+      "Voice input is not supported in this browser. Try Chrome.";
+  } else {
+    recognition = new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      isListening = true;
+      voiceButton.textContent = "🔴";
+      voiceButton.title = "Stop listening";
+      voiceStatus.textContent = "Listening... Speak now!";
+    };
+
+    recognition.onresult = event => {
+      const transcript = event.results[0][0].transcript;
+
+      input.value = transcript;
+      voiceStatus.textContent =
+        "Speech converted to text. Press Send!";
+      input.focus();
+    };
+
+    recognition.onerror = event => {
+      const errors = {
+        "not-allowed":
+          "Microphone permission denied. Allow microphone access.",
+        "no-speech":
+          "No speech detected. Please try again.",
+        "audio-capture":
+          "No microphone was detected.",
+        "network":
+          "Network error. Please try again."
+      };
+
+      voiceStatus.textContent =
+        errors[event.error] || "Voice input error. Please try again.";
+    };
+
+    recognition.onend = () => {
+      isListening = false;
+      voiceButton.textContent = "🎙️";
+      voiceButton.title = "Speak to SLICE";
+    };
+
+    voiceButton.addEventListener("click", () => {
+      if (busy) return;
+
+      if (isListening) {
+        recognition.stop();
+        return;
+      }
+
+      voiceStatus.textContent = "Starting microphone...";
+
+      try {
+        recognition.start();
+      } catch (error) {
+        voiceStatus.textContent =
+          "Could not start microphone. Please try again.";
+      }
+    });
+  }
+}
 
 // MARKDOWN FORMATTING
 
@@ -95,7 +177,6 @@ function renderFormattedText(text) {
     listType = null;
   }
 
-  // CREATE CODE BLOCK WITH COPY BUTTON
   function flushCode() {
     const pre = document.createElement("pre");
     const code = document.createElement("code");
@@ -184,7 +265,6 @@ function renderFormattedText(text) {
       continue;
     }
 
-    // HEADINGS
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
 
     if (heading) {
@@ -198,7 +278,6 @@ function renderFormattedText(text) {
       continue;
     }
 
-    // BULLET AND NUMBERED LISTS
     const bullet = line.match(/^\s*[-*]\s+(.+)$/);
     const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
 
