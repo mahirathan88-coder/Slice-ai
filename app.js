@@ -33,7 +33,6 @@ let busy = false;
 // MARKDOWN FORMATTING
 
 function renderFormattedText(text) {
-  // Fix escaped Markdown symbols
   text = String(text || "").replace(/\\([*#`])/g, "$1");
 
   const container = document.createElement("div");
@@ -46,6 +45,7 @@ function renderFormattedText(text) {
   let listType = null;
   let codeBlock = false;
   let codeLines = [];
+  let codeLanguage = "";
 
   function appendInline(text, parent) {
     const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
@@ -95,15 +95,67 @@ function renderFormattedText(text) {
     listType = null;
   }
 
+  // CREATE CODE BLOCK WITH COPY BUTTON
   function flushCode() {
     const pre = document.createElement("pre");
     const code = document.createElement("code");
 
+    if (codeLanguage) {
+      code.className = "language-" + codeLanguage;
+    }
+
     code.textContent = codeLines.join("\n");
-    pre.append(code);
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.className = "copy-code-button";
+    copyButton.textContent = "Copy";
+    copyButton.setAttribute("aria-label", "Copy code");
+
+    copyButton.addEventListener("click", async () => {
+      const codeText = code.textContent;
+
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(codeText);
+        } else {
+          const temporary = document.createElement("textarea");
+
+          temporary.value = codeText;
+          temporary.style.position = "fixed";
+          temporary.style.opacity = "0";
+
+          document.body.append(temporary);
+          temporary.select();
+
+          const copied = document.execCommand("copy");
+          temporary.remove();
+
+          if (!copied) {
+            throw new Error("Copy failed");
+          }
+        }
+
+        copyButton.textContent = "Copied!";
+
+        setTimeout(() => {
+          copyButton.textContent = "Copy";
+        }, 1800);
+
+      } catch (error) {
+        copyButton.textContent = "Failed";
+
+        setTimeout(() => {
+          copyButton.textContent = "Copy";
+        }, 1800);
+      }
+    });
+
+    pre.append(copyButton, code);
     container.append(pre);
 
     codeLines = [];
+    codeLanguage = "";
   }
 
   for (const line of lines) {
@@ -113,6 +165,8 @@ function renderFormattedText(text) {
 
       if (codeBlock) {
         flushCode();
+      } else {
+        codeLanguage = line.trim().slice(3).trim().split(/\s+/)[0] || "";
       }
 
       codeBlock = !codeBlock;
@@ -130,23 +184,21 @@ function renderFormattedText(text) {
       continue;
     }
 
-    // Headings
+    // HEADINGS
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
 
     if (heading) {
       flushParagraph();
       flushList();
 
-      const h = document.createElement(
-        "h" + heading[1].length
-      );
+      const h = document.createElement("h" + heading[1].length);
 
       appendInline(heading[2], h);
       container.append(h);
       continue;
     }
 
-    // Bullet and numbered lists
+    // BULLET AND NUMBERED LISTS
     const bullet = line.match(/^\s*[-*]\s+(.+)$/);
     const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
 
