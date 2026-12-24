@@ -21,13 +21,13 @@ const sidebar = document.querySelector("#sidebar");
 const historyList = document.querySelector("#history-list");
 const chatPage = document.querySelector("#chat-page");
 const memoryPage = document.querySelector("#memory-page");
+const voicePage = document.querySelector("#voice-page");
 const pageTitle = document.querySelector("#page-title");
 
 // VOICE ELEMENTS
 const voiceButton = document.querySelector("#voice-button");
 const voiceStatus = document.querySelector("#voice-status");
-const stopSpeakingButton =
-  document.querySelector("#stop-speaking-button");
+const stopSpeakingButton = document.querySelector("#stop-speaking-button");
 
 if (stopSpeakingButton) {
   stopSpeakingButton.addEventListener("click", () => {
@@ -182,7 +182,7 @@ function speakText(text) {
   const cleanText = String(text || "")
     .replace(/```[\s\S]*?```/g, "Code block omitted.")
     .replace(/https?:\/\/\S+/g, "link")
-    .replace(/[#*_`]/g, "")
+    .replace(/[#*`_]/g, "")
     .replace(/\n+/g, ". ");
 
   if (!cleanText.trim()) return;
@@ -639,6 +639,10 @@ function showChatPage() {
   chatPage.hidden = false;
   memoryPage.hidden = true;
 
+  if (voicePage) {
+    voicePage.hidden = true;
+  }
+
   pageTitle.textContent = "SLICE AI";
 
   renderMessages();
@@ -649,9 +653,29 @@ function showMemoryPage() {
   chatPage.hidden = true;
   memoryPage.hidden = false;
 
+  if (voicePage) {
+    voicePage.hidden = true;
+  }
+
   pageTitle.textContent = "SLICE Memory";
 
   loadMemories();
+  sidebar.classList.remove("open");
+}
+
+function showVoicePage() {
+  if (!voicePage) {
+    console.error("Voice Settings page was not found in index.html");
+    return;
+  }
+
+  chatPage.hidden = true;
+  memoryPage.hidden = true;
+  voicePage.hidden = false;
+
+  pageTitle.textContent = "Voice Settings";
+
+  loadVoices();
   sidebar.classList.remove("open");
 }
 
@@ -664,6 +688,12 @@ document.querySelector("#show-memory").addEventListener(
   "click",
   showMemoryPage
 );
+
+const showVoiceButton = document.querySelector("#show-voice");
+
+if (showVoiceButton) {
+  showVoiceButton.addEventListener("click", showVoicePage);
+}
 
 document.querySelector("#new-chat").addEventListener("click", () => {
   createChat();
@@ -868,6 +898,10 @@ document.querySelector("#refresh-memories").addEventListener(
 
 async function logout() {
   stopSpeaking();
+
+  if (recognition && isListening) {
+    recognition.stop();
+  }
 
   try {
     await api({
