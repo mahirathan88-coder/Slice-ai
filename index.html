@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,7 +15,6 @@
 
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
-
       <div class="brand">
         <img src="./logo.png" class="brand-logo" alt="SLICE AI">
       </div>
@@ -23,6 +22,7 @@
       <button type="button" id="new-chat" class="side-button">＋ New chat</button>
       <button type="button" id="show-chat" class="side-button">◫ Chat</button>
       <button type="button" id="show-memory" class="side-button">🧠 Memory</button>
+      <button type="button" id="show-voice-assistant" class="side-button">🎙️ Voice Assistant</button>
       <button type="button" id="show-voice" class="side-button">🔊 Voice Settings</button>
 
       <div class="history-heading">Recent chats</div>
@@ -32,12 +32,10 @@
         <span id="account-name">My account</span>
         <button type="button" id="logout-button" class="side-button">Log out</button>
       </div>
-
     </aside>
 
     <!-- MAIN -->
     <main class="main">
-
       <header class="topbar">
         <button type="button" id="menu-button" aria-label="Open menu">☰</button>
         <strong id="page-title">SLICE AI</strong>
@@ -46,11 +44,8 @@
 
       <!-- AUTH SCREEN -->
       <section id="auth-screen" class="auth-screen">
-
         <div class="auth-card">
-
           <img src="./logo.png" class="auth-logo" alt="SLICE AI">
-
           <h1>Welcome to SLICE AI</h1>
           <p>Your personal AI workspace.</p>
 
@@ -60,181 +55,101 @@
           </div>
 
           <form id="login-form">
-
-            <input
-              id="login-email"
-              type="email"
-              placeholder="Email address"
-              autocomplete="email"
-              required
-            >
-
-            <input
-              id="login-password"
-              type="password"
-              placeholder="Password"
-              autocomplete="current-password"
-              required
-            >
-
+            <input id="login-email" type="email" placeholder="Email address" autocomplete="email" required>
+            <input id="login-password" type="password" placeholder="Password" autocomplete="current-password" required>
             <button type="submit">Login to SLICE</button>
-
           </form>
 
           <form id="register-form" hidden>
-
-            <input
-              id="register-name"
-              type="text"
-              placeholder="Your name"
-              maxlength="60"
-              required
-            >
-
-            <input
-              id="register-email"
-              type="email"
-              placeholder="Email address"
-              autocomplete="email"
-              required
-            >
-
-            <input
-              id="register-password"
-              type="password"
-              placeholder="Create password (12+ characters)"
-              minlength="12"
-              maxlength="128"
-              autocomplete="new-password"
-              required
-            >
-
+            <input id="register-name" type="text" placeholder="Your name" maxlength="60" required>
+            <input id="register-email" type="email" placeholder="Email address" autocomplete="email" required>
+            <input id="register-password" type="password" placeholder="Create password (12+ characters)" minlength="12" maxlength="128" autocomplete="new-password" required>
             <button type="submit">Create account</button>
-
           </form>
 
           <p id="auth-status" role="status"></p>
-
         </div>
       </section>
 
-      <!-- CHAT WORKSPACE -->
+      <!-- WORKSPACE -->
       <section id="chat-screen" class="workspace" hidden>
 
-        <!-- CHAT PAGE -->
+        <!-- CHAT -->
         <section id="chat-page" class="page">
-
           <div id="welcome-area" class="welcome-area">
-
-            <img
-              src="./logo.png"
-              class="welcome-logo"
-              alt="SLICE AI"
-            >
-
+            <img src="./logo.png" class="welcome-logo" alt="SLICE AI">
             <h1>What can I help you with?</h1>
-
-            <p>
-              Ask anything. Learn, explore, research and create with SLICE.
-            </p>
+            <p>Ask anything. Learn, explore, research and create with SLICE.</p>
 
             <div class="suggestions">
-
-              <button type="button" data-prompt="Help me learn something new">
-                📚 Help me learn
-              </button>
-
-              <button type="button" data-prompt="Help me research an idea">
-                🔎 Research an idea
-              </button>
-
-              <button type="button" data-prompt="Help me plan a project">
-                💡 Plan a project
-              </button>
-
+              <button type="button" data-prompt="Help me learn something new">📚 Help me learn</button>
+              <button type="button" data-prompt="Help me research an idea">🔎 Research an idea</button>
+              <button type="button" data-prompt="Help me plan a project">💡 Plan a project</button>
             </div>
           </div>
 
-          <div
-            id="messages"
-            class="messages"
-            aria-live="polite"
-          ></div>
+          <div id="messages" class="messages" aria-live="polite"></div>
 
-          <!-- COMPOSER -->
           <div class="composer-area">
-
             <form id="chat-form" class="composer">
-
-              <input
-                id="message-input"
-                autocomplete="off"
-                placeholder="Message SLICE AI…"
-                aria-label="Message"
-              >
-
-              <button
-                type="button"
-                id="voice-button"
-                aria-label="Start voice input"
-                title="Speak to SLICE"
-              >🎙️</button>
-
-              <button
-                type="button"
-                id="stop-speaking-button"
-                title="Stop SLICE speaking"
-                aria-label="Stop speaking"
-              >🔇</button>
-
-              <button
-                type="submit"
-                aria-label="Send message"
-              >➤</button>
-
+              <input id="message-input" autocomplete="off" placeholder="Message SLICE AI…" aria-label="Message">
+              <button type="button" id="voice-button" aria-label="Start voice input" title="Speak to SLICE">🎙️</button>
+              <button type="button" id="stop-speaking-button" title="Stop SLICE speaking" aria-label="Stop speaking">🔇</button>
+              <button type="submit" aria-label="Send message">➤</button>
             </form>
-
-            <p
-              id="voice-status"
-              role="status"
-              class="voice-status"
-            ></p>
-
+            <p id="voice-status" role="status" class="voice-status"></p>
           </div>
         </section>
 
-        <!-- MEMORY PAGE -->
+        <!-- MEMORY -->
         <section id="memory-page" class="page" hidden>
-
           <div class="memory-container">
             <h1>🧠 SLICE Memory</h1>
             <p>Manage information saved in your SLICE AI memory.</p>
-
             <form id="memory-form">
-
-              <textarea
-                id="memory-input"
-                placeholder="What should SLICE remember?"
-                rows="3"
-                required
-              ></textarea>
-
+              <textarea id="memory-input" placeholder="What should SLICE remember?" rows="3" required></textarea>
               <button type="submit">Save Memory</button>
-
             </form>
-
             <p id="memory-status" role="status"></p>
-
             <div id="memory-list"></div>
           </div>
-
         </section>
 
-        <!-- VOICE SETTINGS PAGE -->
+        <!-- VOICE ASSISTANT -->
+        <section id="voice-assistant-page" class="page" hidden>
+          <div class="slice-voice-container">
+            <div class="slice-voice-header">
+              <span class="slice-voice-tag">SLICE AI VOICE</span>
+              <h1>Voice Assistant</h1>
+              <p>Your personal AI voice assistant.</p>
+            </div>
+
+            <div class="slice-voice-orb" id="slice-voice-orb">
+              <div class="slice-voice-orb-inner">
+                <span>🎙️</span>
+              </div>
+            </div>
+
+            <h2 id="slice-voice-state">Ready to listen</h2>
+            <p id="slice-voice-description">Tap the button and speak to SLICE.</p>
+
+            <button type="button" id="slice-voice-toggle" class="slice-voice-button">
+              Start Voice Mode
+            </button>
+
+            <button type="button" id="slice-voice-stop" class="slice-voice-stop" hidden>
+              Stop Speaking
+            </button>
+
+            <p class="slice-voice-note">
+              Keep this page open while using voice mode.
+            </p>
+          </div>
+        </section>
+
+        <!-- VOICE SETTINGS -->
         <section id="voice-page" class="page" hidden>
-
           <div class="voice-settings-container">
-
             <h1>🔊 Voice Settings</h1>
             <p>Customize how SLICE AI speaks.</p>
 
@@ -244,41 +159,20 @@
             </select>
 
             <label for="voice-speed">Speaking speed</label>
-            <input
-              id="voice-speed"
-              type="range"
-              min="0.5"
-              max="2"
-              step="0.1"
-              value="1"
-            >
+            <input id="voice-speed" type="range" min="0.5" max="2" step="0.1" value="1">
 
             <label for="voice-pitch">Voice pitch</label>
-            <input
-              id="voice-pitch"
-              type="range"
-              min="0"
-              max="2"
-              step="0.1"
-              value="1"
-            >
+            <input id="voice-pitch" type="range" min="0" max="2" step="0.1" value="1">
 
             <label>
-              <input
-                id="auto-speak"
-                type="checkbox"
-                checked
-              >
+              <input id="auto-speak" type="checkbox" checked>
               Automatically speak responses
             </label>
-
           </div>
         </section>
 
       </section>
-
     </main>
   </div>
 </body>
 </html>
-```
