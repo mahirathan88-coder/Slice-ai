@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,7 +16,7 @@
     <aside class="sidebar" id="sidebar">
 
       <div class="brand">
-        <img src="logo.png" class="brand-logo" alt="SLICE AI">
+        <img src="./logo.png" class="brand-logo" alt="SLICE AI">
       </div>
 
       <button id="new-chat" class="side-button">＋ New chat</button>
@@ -48,11 +48,7 @@
 
         <div class="auth-card">
 
-          <img
-            src="logo.png"
-            class="auth-logo"
-            alt="SLICE AI"
-          >
+          <img src="./logo.png" class="auth-logo" alt="SLICE AI">
 
           <h1>Welcome to SLICE AI</h1>
           <p>Your personal AI workspace.</p>
@@ -63,6 +59,7 @@
           </div>
 
           <form id="login-form">
+
             <input
               id="login-email"
               type="email"
@@ -78,9 +75,11 @@
             >
 
             <button type="submit">Login to SLICE</button>
+
           </form>
 
           <form id="register-form" hidden>
+
             <input
               id="register-name"
               type="text"
@@ -106,6 +105,7 @@
             >
 
             <button type="submit">Create account</button>
+
           </form>
 
           <p id="auth-status" role="status"></p>
@@ -122,7 +122,7 @@
           <div id="welcome-area" class="welcome-area">
 
             <img
-              src="logo.png"
+              src="./logo.png"
               class="welcome-logo"
               alt="SLICE AI"
             >
@@ -193,115 +193,4 @@
               id="voice-status"
               role="status"
               class="voice-status"
-            ></p>
-
-            <p class="disclaimer">
-              SLICE AI can make mistakes. Check important information.
-            </p>
-
-          </div>
-        </section>
-
-        <!-- MEMORY PAGE -->
-        <section
-          id="memory-page"
-          class="page memory-page"
-          hidden
-        >
-
-          <div class="memory-header">
-            <div class="welcome-icon">🧠</div>
-            <h1>SLICE Memory</h1>
-            <p>Manage information saved by your AI.</p>
-          </div>
-
-          <form id="memory-form" class="memory-form">
-
-            <input
-              id="memory-input"
-              type="text"
-              maxlength="2000"
-              placeholder="What should SLICE remember?"
-              required
-            >
-
-            <button type="submit">Save memory</button>
-
-          </form>
-
-          <p id="memory-status" role="status"></p>
-
-          <div id="memory-list" aria-live="polite">
-            <p>Your saved memories will appear here.</p>
-          </div>
-
-          <button
-            type="button"
-            id="refresh-memories"
-          >↻ Refresh memories</button>
-
-        </section>
-
-        <!-- VOICE SETTINGS PAGE -->
-        <section
-          id="voice-page"
-          class="page memory-page"
-          hidden
-        >
-
-          <div class="memory-header">
-            <div class="welcome-icon">🔊</div>
-            <h1>Voice Settings</h1>
-            <p>Customize how SLICE AI speaks.</p>
-          </div>
-
-          <div id="voice-settings" class="voice-settings">
-
-            <label for="voice-select">Choose voice</label>
-
-            <select id="voice-select">
-              <option value="">Default voice</option>
-            </select>
-
-            <label for="voice-speed">Speaking speed</label>
-
-            <input
-              type="range"
-              id="voice-speed"
-              min="0.5"
-              max="2"
-              step="0.1"
-              value="1"
-            >
-
-            <label for="voice-pitch">Voice pitch</label>
-
-            <input
-              type="range"
-              id="voice-pitch"
-              min="0"
-              max="2"
-              step="0.1"
-              value="1"
-            >
-
-            <label class="voice-checkbox">
-              <input
-                type="checkbox"
-                id="auto-speak"
-                checked
-              >
-              Automatically read AI replies aloud
-            </label>
-
-          </div>
-        </section>
-
-      </section>
-    </main>
-  </div>
-
-  <script src="app.js"></script>
-
-</body>
-</html>
+            ></p
