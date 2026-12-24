@@ -26,6 +26,17 @@ const pageTitle = document.querySelector("#page-title");
 // VOICE ELEMENTS
 const voiceButton = document.querySelector("#voice-button");
 const voiceStatus = document.querySelector("#voice-status");
+const stopSpeakingButton =
+  document.querySelector("#stop-speaking-button");
+
+if (stopSpeakingButton) {
+  stopSpeakingButton.addEventListener("click", () => {
+    stopSpeaking();
+
+    if (voiceStatus) {
+      voiceStatus.textContent = "SLICE stopped speaking.";
+    }
+  });
 
 let token = localStorage.getItem("slice_token");
 let currentUser = JSON.parse(localStorage.getItem("slice_user") || "null");
