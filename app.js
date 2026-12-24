@@ -32,6 +32,15 @@ const memoryPage = $("#memory-page");
 const voicePage = $("#voice-page");
 const pageTitle = $("#page-title");
 
+/* NEW VOICE ASSISTANT ELEMENTS */
+
+const voiceAssistantPage = $("#voice-assistant-page");
+const voiceAssistantToggle = $("#slice-voice-toggle");
+const voiceAssistantStop = $("#slice-voice-stop");
+const voiceAssistantState = $("#slice-voice-state");
+const voiceAssistantDescription = $("#slice-voice-description");
+const voiceAssistantOrb = $("#slice-voice-orb");
+
 const voiceButton = $("#voice-button");
 const voiceStatus = $("#voice-status");
 const stopSpeakingButton = $("#stop-speaking-button");
@@ -68,6 +77,7 @@ const SpeechRecognition =
     window.webkitSpeechRecognition;
 
 let recognition = null;
+let voiceModeButton = null;
 
 /* =====================================
    3. BACKEND CONNECTION
@@ -127,7 +137,46 @@ function setMemoryStatus(message, error = false) {
 }
 
 /* =====================================
-   5. AUTHENTICATION SCREEN
+   5. VOICE ASSISTANT UI
+===================================== */
+
+function updateVoiceAssistantUI(state, description) {
+    if (voiceAssistantState) {
+        voiceAssistantState.textContent = state;
+    }
+
+    if (voiceAssistantDescription) {
+        voiceAssistantDescription.textContent = description;
+    }
+
+    if (voiceAssistantOrb) {
+        voiceAssistantOrb.classList.remove(
+            "listening",
+            "speaking"
+        );
+
+        if (state === "Listening...") {
+            voiceAssistantOrb.classList.add("listening");
+        }
+
+        if (state === "SLICE is speaking...") {
+            voiceAssistantOrb.classList.add("speaking");
+        }
+    }
+
+    if (voiceAssistantToggle) {
+        voiceAssistantToggle.textContent = voiceModeEnabled
+            ? "Stop Voice Mode"
+            : "Start Voice Mode";
+    }
+
+    if (voiceAssistantStop) {
+        voiceAssistantStop.hidden = !isSpeaking;
+    }
+}
+
+/* =====================================
+   6. AUTHENTICATION SCREEN
 ===================================== */
 
 function showAuthScreen() {
@@ -155,7 +204,7 @@ function showApplication() {
 }
 
 /* =====================================
-   6. INPUT HELPERS
+   7. INPUT HELPERS
 ===================================== */
 
 function getFormInput(form, selectors) {
@@ -171,7 +220,7 @@ function getFormInput(form, selectors) {
 }
 
 /* =====================================
-   7. LOGIN
+   8. LOGIN
 ===================================== */
 
 if (loginForm) {
@@ -244,7 +293,7 @@ if (loginForm) {
 }
 
 /* =====================================
-   8. REGISTRATION
+   9. REGISTRATION
 ===================================== */
 
 if (registerForm) {
@@ -333,7 +382,7 @@ if (registerForm) {
 }
 
 /* =====================================
-   9. CHAT MESSAGE DISPLAY
+   10. CHAT MESSAGE DISPLAY
 ===================================== */
 
 function appendMessage(role, text) {
@@ -368,7 +417,7 @@ function appendMessage(role, text) {
 }
 
 /* =====================================
-   10. CHAT REQUEST
+   11. CHAT REQUEST
 ===================================== */
 
 async function send(messageText) {
@@ -449,7 +498,7 @@ async function send(messageText) {
 }
 
 /* =====================================
-   11. CHAT FORM
+   12. CHAT FORM
 ===================================== */
 
 if (chatForm) {
@@ -461,7 +510,7 @@ if (chatForm) {
 }
 
 /* =====================================
-   12. NEW CHAT
+   13. NEW CHAT
 ===================================== */
 
 function newChat() {
@@ -479,29 +528,44 @@ function newChat() {
 $("#new-chat")?.addEventListener("click", newChat);
 
 /* =====================================
-   13. SIDEBAR
+   14. SIDEBAR AND PAGE NAVIGATION
 ===================================== */
 
 function closeSidebar() {
     sidebar?.classList.remove("open");
 }
 
-function showChatPage() {
-    if (chatPage) chatPage.hidden = false;
+function hideAllPages() {
+    if (chatPage) chatPage.hidden = true;
     if (memoryPage) memoryPage.hidden = true;
     if (voicePage) voicePage.hidden = true;
+    if (voiceAssistantPage) voiceAssistantPage.hidden = true;
+}
 
-    if (pageTitle) pageTitle.textContent = "SLICE AI";
+function showChatPage() {
+    stopVoiceMode();
+
+    hideAllPages();
+
+    if (chatPage) chatPage.hidden = false;
+
+    if (pageTitle) {
+        pageTitle.textContent = "SLICE AI";
+    }
 
     closeSidebar();
 }
 
 function showMemoryPage() {
-    if (chatPage) chatPage.hidden = true;
-    if (memoryPage) memoryPage.hidden = false;
-    if (voicePage) voicePage.hidden = true;
+    stopVoiceMode();
 
-    if (pageTitle) pageTitle.textContent = "Memory";
+    hideAllPages();
+
+    if (memoryPage) memoryPage.hidden = false;
+
+    if (pageTitle) {
+        pageTitle.textContent = "Memory";
+    }
 
     closeSidebar();
 
@@ -509,27 +573,57 @@ function showMemoryPage() {
 }
 
 function showVoicePage() {
-    if (chatPage) chatPage.hidden = true;
-    if (memoryPage) memoryPage.hidden = true;
+    stopVoiceMode();
+
+    hideAllPages();
+
     if (voicePage) voicePage.hidden = false;
 
-    if (pageTitle) pageTitle.textContent = "Voice Settings";
+    if (pageTitle) {
+        pageTitle.textContent = "Voice Settings";
+    }
 
     closeSidebar();
 
     loadVoices();
 }
 
+function showVoiceAssistantPage() {
+    stopVoiceMode();
+
+    hideAllPages();
+
+    if (voiceAssistantPage) {
+        voiceAssistantPage.hidden = false;
+    }
+
+    if (pageTitle) {
+        pageTitle.textContent = "SLICE Voice Assistant";
+    }
+
+    closeSidebar();
+
+    updateVoiceAssistantUI(
+        "Ready to listen",
+        "Tap Start Voice Mode whenever you are ready."
+    );
+}
+
 $("#show-chat")?.addEventListener("click", showChatPage);
 $("#show-memory")?.addEventListener("click", showMemoryPage);
 $("#show-voice")?.addEventListener("click", showVoicePage);
+
+$("#show-voice-assistant")?.addEventListener(
+    "click",
+    showVoiceAssistantPage
+);
 
 $("#sidebar-toggle")?.addEventListener("click", () => {
     sidebar?.classList.toggle("open");
 });
 
 /* =====================================
-   14. MEMORY - SAVE
+   15. MEMORY - SAVE
 ===================================== */
 
 if (memoryForm) {
@@ -567,7 +661,7 @@ if (memoryForm) {
 }
 
 /* =====================================
-   15. MEMORY - LOAD
+   16. MEMORY - LOAD
 ===================================== */
 
 async function loadMemories() {
@@ -630,7 +724,7 @@ async function loadMemories() {
 }
 
 /* =====================================
-   16. MEMORY - DELETE
+   17. MEMORY - DELETE
 ===================================== */
 
 async function deleteMemory(memoryId) {
@@ -653,7 +747,7 @@ async function deleteMemory(memoryId) {
 }
 
 /* =====================================
-   17. LOGOUT
+   18. LOGOUT
 ===================================== */
 
 async function logout() {
@@ -681,7 +775,7 @@ async function logout() {
 $("#logout-button")?.addEventListener("click", logout);
 
 /* =====================================
-   18. MARKDOWN FORMATTING
+   19. MARKDOWN FORMATTING
 ===================================== */
 
 function renderFormattedText(text) {
@@ -908,7 +1002,7 @@ function renderFormattedText(text) {
 }
 
 /* =====================================
-   19. VOICE OUTPUT
+   20. VOICE OUTPUT
 ===================================== */
 
 function loadVoices() {
@@ -996,10 +1090,24 @@ function speakText(text) {
         if (voiceModeEnabled && voiceStatus) {
             voiceStatus.textContent = "SLICE is speaking...";
         }
+
+        if (voiceModeEnabled) {
+            updateVoiceAssistantUI(
+                "SLICE is speaking...",
+                "SLICE is responding to your question."
+            );
+        }
     };
 
     speech.onend = () => {
         isSpeaking = false;
+
+        updateVoiceAssistantUI(
+            voiceModeEnabled ? "Listening..." : "Ready to listen",
+            voiceModeEnabled
+                ? "Ask SLICE another question."
+                : "Tap Start Voice Mode to begin."
+        );
 
         if (voiceModeEnabled) {
             if (voiceStatus) {
@@ -1014,6 +1122,11 @@ function speakText(text) {
     speech.onerror = () => {
         isSpeaking = false;
 
+        updateVoiceAssistantUI(
+            voiceModeEnabled ? "Listening..." : "Ready to listen",
+            "Speech playback ended or could not be completed."
+        );
+
         if (voiceModeEnabled) {
             setTimeout(startVoiceListening, 1000);
         }
@@ -1024,7 +1137,7 @@ function speakText(text) {
 }
 
 /* =====================================
-   20. STOP SPEAKING
+   21. STOP SPEAKING
 ===================================== */
 
 function stopSpeaking() {
@@ -1033,6 +1146,13 @@ function stopSpeaking() {
     }
 
     isSpeaking = false;
+
+    updateVoiceAssistantUI(
+        voiceModeEnabled ? "Listening..." : "Ready to listen",
+        voiceModeEnabled
+            ? "Speech stopped. You can ask another question."
+            : "Tap Start Voice Mode to begin."
+    );
 }
 
 if (stopSpeakingButton) {
@@ -1046,7 +1166,7 @@ if (stopSpeakingButton) {
 }
 
 /* =====================================
-   21. VOICE INPUT
+   22. VOICE INPUT
 ===================================== */
 
 if (SpeechRecognition) {
@@ -1067,12 +1187,17 @@ if (SpeechRecognition) {
             voiceStatus.textContent = "Listening...";
         }
 
-        if (voiceModeEnabled) {
+        if (voiceModeEnabled && voiceModeButton) {
             voiceModeButton.textContent = "⏹ Stop Voice Mode";
 
             if (voiceStatus) {
                 voiceStatus.textContent = "SLICE is listening...";
             }
+
+            updateVoiceAssistantUI(
+                "Listening...",
+                "SLICE is listening. Speak your question."
+            );
         }
     };
 
@@ -1087,7 +1212,13 @@ if (SpeechRecognition) {
                 voiceStatus.textContent = "You said: " + transcript;
             }
 
+            updateVoiceAssistantUI(
+                "Thinking...",
+                "SLICE is processing your question."
+            );
+
             send(transcript);
+
         } else {
             if (input) {
                 input.value = transcript;
@@ -1109,13 +1240,25 @@ if (SpeechRecognition) {
             "network": "Voice recognition network error."
         };
 
+        const errorMessage =
+            errors[event.error] || "Voice input error.";
+
         if (voiceStatus) {
-            voiceStatus.textContent =
-                errors[event.error] || "Voice input error.";
+            voiceStatus.textContent = errorMessage;
         }
 
         if (event.error === "not-allowed") {
             stopVoiceMode();
+
+            updateVoiceAssistantUI(
+                "Microphone permission needed",
+                "Allow microphone access in your browser settings."
+            );
+        } else if (voiceModeEnabled) {
+            updateVoiceAssistantUI(
+                "Voice input error",
+                errorMessage
+            );
         }
     };
 
@@ -1142,10 +1285,15 @@ if (SpeechRecognition) {
         voiceStatus.textContent =
             "Voice input is not supported. Try Google Chrome.";
     }
+
+    updateVoiceAssistantUI(
+        "Voice unavailable",
+        "Use a supported browser such as Google Chrome."
+    );
 }
 
 /* =====================================
-   22. MICROPHONE BUTTON
+   23. MICROPHONE BUTTON
 ===================================== */
 
 if (voiceButton && recognition) {
@@ -1174,10 +1322,10 @@ if (voiceButton && recognition) {
 }
 
 /* =====================================
-   23. VOICE MODE
+   24. VOICE MODE
 ===================================== */
 
-const voiceModeButton = document.createElement("button");
+voiceModeButton = document.createElement("button");
 
 voiceModeButton.type = "button";
 voiceModeButton.id = "voice-mode-button";
@@ -1222,24 +1370,33 @@ function startVoiceListening() {
 
 function startVoiceMode() {
     if (!recognition) {
-        if (voiceStatus) {
-            voiceStatus.textContent =
-                "Voice recognition is unavailable.";
-        }
+        updateVoiceAssistantUI(
+            "Voice unavailable",
+            "Voice recognition is not supported in this browser."
+        );
+
         return;
     }
 
     if (!("speechSynthesis" in window)) {
-        if (voiceStatus) {
-            voiceStatus.textContent =
-                "Voice output is unavailable.";
-        }
+        updateVoiceAssistantUI(
+            "Voice unavailable",
+            "Speech output is not supported in this browser."
+        );
+
         return;
     }
 
     voiceModeEnabled = true;
 
-    voiceModeButton.textContent = "⏹ Stop Voice Mode";
+    if (voiceModeButton) {
+        voiceModeButton.textContent = "⏹ Stop Voice Mode";
+    }
+
+    updateVoiceAssistantUI(
+        "Starting...",
+        "Please allow microphone access if requested."
+    );
 
     if (voiceStatus) {
         voiceStatus.textContent = "Starting SLICE Voice Mode...";
@@ -1264,6 +1421,11 @@ function stopVoiceMode() {
     if (voiceStatus) {
         voiceStatus.textContent = "Voice Mode stopped.";
     }
+
+    updateVoiceAssistantUI(
+        "Ready to listen",
+        "Tap Start Voice Mode whenever you are ready."
+    );
 }
 
 voiceModeButton.addEventListener("click", () => {
@@ -1275,7 +1437,48 @@ voiceModeButton.addEventListener("click", () => {
 });
 
 /* =====================================
-   24. LOGIN STATE CHECK
+   25. VOICE ASSISTANT PAGE CONTROLS
+===================================== */
+
+if (voiceAssistantToggle) {
+    voiceAssistantToggle.addEventListener("click", () => {
+        if (voiceModeEnabled) {
+            stopVoiceMode();
+
+            updateVoiceAssistantUI(
+                "Ready to listen",
+                "Voice Mode has stopped."
+            );
+
+        } else {
+            showVoiceAssistantPage();
+            startVoiceMode();
+        }
+    });
+}
+
+if (voiceAssistantStop) {
+    voiceAssistantStop.addEventListener("click", () => {
+        stopSpeaking();
+
+        if (voiceModeEnabled) {
+            updateVoiceAssistantUI(
+                "Listening...",
+                "Speech playback stopped. Speak when ready."
+            );
+
+            startVoiceListening();
+        } else {
+            updateVoiceAssistantUI(
+                "Ready to listen",
+                "Tap Start Voice Mode to begin."
+            );
+        }
+    });
+}
+
+/* =====================================
+   26. LOGIN STATE CHECK
 ===================================== */
 
 if (token && currentUser) {
@@ -1285,7 +1488,7 @@ if (token && currentUser) {
 }
 
 /* =====================================
-   25. OPTIONAL CHAT SUGGESTIONS
+   27. OPTIONAL CHAT SUGGESTIONS
 ===================================== */
 
 document.querySelectorAll("[data-prompt]").forEach(button => {
@@ -1299,5 +1502,9 @@ document.querySelectorAll("[data-prompt]").forEach(button => {
         send(prompt);
     });
 });
+
+/* =====================================
+   28. APPLICATION READY
+===================================== */
 
 console.log("SLICE AI app.js loaded successfully.");
