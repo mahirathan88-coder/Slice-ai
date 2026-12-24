@@ -496,3 +496,30 @@ button {
 #stop-speaking-button {
     display: none !important;
 }
+
+/* NEW SLICE AI LOGO */
+
+.brand-logo {
+    width: 160px;
+    height: 55px;
+    object-fit: contain;
+    display: block;
+}
+
+.auth-logo {
+    width: 220px;
+    max-width: 80%;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 20px;
+}
+
+.welcome-logo {
+    width: 180px;
+    max-width: 70%;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 20px;
+}
