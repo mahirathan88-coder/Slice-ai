@@ -491,4 +491,8 @@ button {
   .memory-form {
     flex-direction: column;
   }
+/* Hide voice controls from the main chat */
+#voice-button,
+#stop-speaking-button {
+    display: none !important;
 }
