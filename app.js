@@ -32,8 +32,6 @@ const memoryPage = $("#memory-page");
 const voicePage = $("#voice-page");
 const pageTitle = $("#page-title");
 
-/* NEW VOICE ASSISTANT ELEMENTS */
-
 const voiceAssistantPage = $("#voice-assistant-page");
 const voiceAssistantToggle = $("#slice-voice-toggle");
 const voiceAssistantStop = $("#slice-voice-stop");
@@ -49,6 +47,18 @@ const voiceSelect = $("#voice-select");
 const voiceSpeed = $("#voice-speed");
 const voicePitch = $("#voice-pitch");
 const autoSpeak = $("#auto-speak");
+
+/* IMAGE GENERATOR ELEMENTS */
+
+const imageGeneratorPage = $("#image-generator-page");
+const imageGeneratorForm = $("#image-generator-form");
+const imagePrompt = $("#image-prompt");
+const imagePromptCount = $("#image-prompt-count");
+const generateImageButton = $("#generate-image-button");
+const imageGeneratorStatus = $("#image-generator-status");
+const generatedImageContainer = $("#generated-image-container");
+const generatedImage = $("#generated-image");
+const downloadGeneratedImage = $("#download-generated-image");
 
 /* =====================================
    2. APPLICATION STATE
@@ -72,12 +82,19 @@ let isSpeaking = false;
 let voiceModeEnabled = false;
 let availableVoices = [];
 
+let imageGenerating = false;
+
 const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
 let recognition = null;
 let voiceModeButton = null;
+
+/* WEB SEARCH STATE */
+
+let sliceManualSearch = false;
+let sliceSearchResults = [];
 
 /* =====================================
    3. BACKEND CONNECTION
@@ -134,6 +151,13 @@ function setMemoryStatus(message, error = false) {
 
     memoryStatus.textContent = message;
     memoryStatus.style.color = error ? "#ff7777" : "#7ddba5";
+}
+
+function setImageStatus(message, error = false) {
+    if (!imageGeneratorStatus) return;
+
+    imageGeneratorStatus.textContent = message;
+    imageGeneratorStatus.style.color = error ? "#ff7777" : "#a1a1aa";
 }
 
 /* =====================================
@@ -540,6 +564,7 @@ function hideAllPages() {
     if (memoryPage) memoryPage.hidden = true;
     if (voicePage) voicePage.hidden = true;
     if (voiceAssistantPage) voiceAssistantPage.hidden = true;
+    if (imageGeneratorPage) imageGeneratorPage.hidden = true;
 }
 
 function showChatPage() {
@@ -609,6 +634,22 @@ function showVoiceAssistantPage() {
     );
 }
 
+function showImageGeneratorPage() {
+    stopVoiceMode();
+
+    hideAllPages();
+
+    if (imageGeneratorPage) {
+        imageGeneratorPage.hidden = false;
+    }
+
+    if (pageTitle) {
+        pageTitle.textContent = "Image Generator";
+    }
+
+    closeSidebar();
+}
+
 $("#show-chat")?.addEventListener("click", showChatPage);
 $("#show-memory")?.addEventListener("click", showMemoryPage);
 $("#show-voice")?.addEventListener("click", showVoicePage);
@@ -616,6 +657,11 @@ $("#show-voice")?.addEventListener("click", showVoicePage);
 $("#show-voice-assistant")?.addEventListener(
     "click",
     showVoiceAssistantPage
+);
+
+$("#show-image-generator")?.addEventListener(
+    "click",
+    showImageGeneratorPage
 );
 
 $("#sidebar-toggle")?.addEventListener("click", () => {
@@ -747,7 +793,141 @@ async function deleteMemory(memoryId) {
 }
 
 /* =====================================
-   18. LOGOUT
+   18. IMAGE GENERATOR
+===================================== */
+
+function updateImagePromptCount() {
+    if (!imagePrompt || !imagePromptCount) return;
+
+    imagePromptCount.textContent =
+        imagePrompt.value.length + " / 1000";
+}
+
+imagePrompt?.addEventListener(
+    "input",
+    updateImagePromptCount
+);
+
+updateImagePromptCount();
+
+if (imageGeneratorForm) {
+    imageGeneratorForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        if (imageGenerating) return;
+
+        if (!token) {
+            setImageStatus(
+                "Please log in before generating images.",
+                true
+            );
+            return;
+        }
+
+        const prompt = imagePrompt?.value.trim();
+
+        if (!prompt) {
+            setImageStatus(
+                "Please describe the image you want to create.",
+                true
+            );
+            imagePrompt?.focus();
+            return;
+        }
+
+        if (prompt.length > 1000) {
+            setImageStatus(
+                "Your prompt must be 1000 characters or fewer.",
+                true
+            );
+            return;
+        }
+
+        imageGenerating = true;
+
+        if (generateImageButton) {
+            generateImageButton.disabled = true;
+            generateImageButton.textContent = "Generating...";
+        }
+
+        if (generatedImageContainer) {
+            generatedImageContainer.hidden = true;
+        }
+
+        setImageStatus(
+            "Creating your image. This may take a little while..."
+        );
+
+        try {
+            const result = await apiRequest(
+                "generate_image",
+                { prompt },
+                true
+            );
+
+            if (!result.image) {
+                throw new Error(
+                    "The server did not return an image."
+                );
+            }
+
+            let imageData = result.image;
+
+            // Accept either a data URL or raw base64.
+            if (!imageData.startsWith("data:")) {
+                imageData = "data:image/jpeg;base64," + imageData;
+            }
+
+            if (generatedImage) {
+                generatedImage.onload = () => {
+                    if (generatedImageContainer) {
+                        generatedImageContainer.hidden = false;
+                    }
+                };
+
+                generatedImage.onerror = () => {
+                    setImageStatus(
+                        "The image was generated, but could not be displayed.",
+                        true
+                    );
+                };
+
+                generatedImage.src = imageData;
+                generatedImage.alt = prompt;
+            }
+
+            if (downloadGeneratedImage) {
+                downloadGeneratedImage.href = imageData;
+                downloadGeneratedImage.download =
+                    "slice-ai-generated-image.jpg";
+                downloadGeneratedImage.hidden = false;
+            }
+
+            setImageStatus(
+                "Your image is ready! You can download it below."
+            );
+
+        } catch (error) {
+            console.error("Image generation error:", error);
+
+            setImageStatus(
+                "Image generation failed: " + error.message,
+                true
+            );
+
+        } finally {
+            imageGenerating = false;
+
+            if (generateImageButton) {
+                generateImageButton.disabled = false;
+                generateImageButton.textContent = "🎨 Generate Image";
+            }
+        }
+    });
+}
+
+/* =====================================
+   19. LOGOUT
 ===================================== */
 
 async function logout() {
@@ -769,13 +949,19 @@ async function logout() {
 
     if (messages) messages.replaceChildren();
 
+    if (generatedImage) generatedImage.removeAttribute("src");
+
+    if (generatedImageContainer) {
+        generatedImageContainer.hidden = true;
+    }
+
     showAuthScreen();
 }
 
 $("#logout-button")?.addEventListener("click", logout);
 
 /* =====================================
-   19. MARKDOWN FORMATTING
+   20. MARKDOWN FORMATTING
 ===================================== */
 
 function renderFormattedText(text) {
@@ -1002,7 +1188,7 @@ function renderFormattedText(text) {
 }
 
 /* =====================================
-   20. VOICE OUTPUT
+   21. VOICE OUTPUT
 ===================================== */
 
 function loadVoices() {
@@ -1137,7 +1323,7 @@ function speakText(text) {
 }
 
 /* =====================================
-   21. STOP SPEAKING
+   22. STOP SPEAKING
 ===================================== */
 
 function stopSpeaking() {
@@ -1166,7 +1352,7 @@ if (stopSpeakingButton) {
 }
 
 /* =====================================
-   22. VOICE INPUT
+   23. VOICE INPUT
 ===================================== */
 
 if (SpeechRecognition) {
@@ -1293,7 +1479,7 @@ if (SpeechRecognition) {
 }
 
 /* =====================================
-   23. MICROPHONE BUTTON
+   24. MICROPHONE BUTTON
 ===================================== */
 
 if (voiceButton && recognition) {
@@ -1322,7 +1508,7 @@ if (voiceButton && recognition) {
 }
 
 /* =====================================
-   24. VOICE MODE
+   25. VOICE MODE
 ===================================== */
 
 voiceModeButton = document.createElement("button");
@@ -1437,7 +1623,7 @@ voiceModeButton.addEventListener("click", () => {
 });
 
 /* =====================================
-   25. VOICE ASSISTANT PAGE CONTROLS
+   26. VOICE ASSISTANT PAGE CONTROLS
 ===================================== */
 
 if (voiceAssistantToggle) {
@@ -1478,42 +1664,8 @@ if (voiceAssistantStop) {
 }
 
 /* =====================================
-   26. LOGIN STATE CHECK
+   27. FREE WEB SEARCH
 ===================================== */
-
-if (token && currentUser) {
-    showApplication();
-} else {
-    showAuthScreen();
-}
-
-/* =====================================
-   27. OPTIONAL CHAT SUGGESTIONS
-===================================== */
-
-document.querySelectorAll("[data-prompt]").forEach(button => {
-    button.addEventListener("click", () => {
-        const prompt = button.dataset.prompt;
-
-        if (input) {
-            input.value = prompt;
-        }
-
-        send(prompt);
-    });
-});
-
-/* =====================================
-   28. APPLICATION READY
-===================================== */
-
-console.log("SLICE AI app.js loaded successfully.");
-/* =====================================
-   SLICE AI - FREE WEB SEARCH
-===================================== */
-
-let sliceManualSearch = false;
-let sliceSearchResults = [];
 
 const sliceWebSearchButton = document.createElement("button");
 
@@ -1611,7 +1763,6 @@ function sliceDisplaySearchResults(results) {
         link.href = result.url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-
         link.style.color = "#80baff";
 
         const description = document.createElement("p");
@@ -1628,8 +1779,8 @@ function sliceDisplaySearchResults(results) {
 }
 
 /*
-   Preserve the original send() function and
-   intercept requests before they reach the backend.
+   Search first, then pass the search reference
+   to the original chat function.
 */
 
 const sliceOriginalSend = send;
@@ -1638,6 +1789,10 @@ send = async function(messageText) {
     const message = String(messageText || "").trim();
 
     if (!message || busy) return;
+
+    if (!token) {
+        return sliceOriginalSend(message);
+    }
 
     const keywords = [
         "latest",
@@ -1668,31 +1823,35 @@ send = async function(messageText) {
     }
 
     /*
-       Search results are collected first.
-       Then the original chat function is called
-       with the search information included.
+       Do not set the main chat busy flag here.
+       The original send function needs that flag
+       to remain false when it is called.
     */
 
-    busy = true;
+    let results = [];
 
     try {
-        const results = await sliceWikipediaSearch(message);
+        results = await sliceWikipediaSearch(message);
 
         sliceSearchResults = results;
 
-        let reference = "";
+    } catch (error) {
+        console.error("SLICE Web Search:", error);
+    }
 
-        if (results.length) {
-            reference = results.map((item, index) => `
+    let reference = "";
+
+    if (results.length) {
+        reference = results.map((item, index) => `
 Source ${index + 1}: ${item.title}
 URL: ${item.url}
 Information: ${item.description}
 `).join("\n");
-        } else {
-            reference = "No matching Wikipedia results were found.";
-        }
+    } else {
+        reference = "No matching Wikipedia results were found.";
+    }
 
-        const enhancedMessage = `
+    const enhancedMessage = `
 ${message}
 
 WEB SEARCH REFERENCE:
@@ -1702,26 +1861,43 @@ Use the reference information when answering.
 Do not claim information is current unless the sources support it.
 `;
 
-        busy = false;
+    await sliceOriginalSend(enhancedMessage);
 
-        await sliceOriginalSend(enhancedMessage);
-
-        if (results.length) {
-            sliceDisplaySearchResults(results);
-        } else {
-            appendMessage(
-                "assistant",
-                "No matching Wikipedia sources were found."
-            );
-        }
-
-    } catch (error) {
-        console.error("SLICE Web Search:", error);
-
-        busy = false;
-
-        await sliceOriginalSend(message);
+    if (results.length) {
+        sliceDisplaySearchResults(results);
     }
 };
 
+/* =====================================
+   28. LOGIN STATE CHECK
+===================================== */
+
+if (token && currentUser) {
+    showApplication();
+} else {
+    showAuthScreen();
+}
+
+/* =====================================
+   29. OPTIONAL CHAT SUGGESTIONS
+===================================== */
+
+document.querySelectorAll("[data-prompt]").forEach(button => {
+    button.addEventListener("click", () => {
+        const prompt = button.dataset.prompt;
+
+        if (input) {
+            input.value = prompt;
+        }
+
+        send(prompt);
+    });
+});
+
+/* =====================================
+   30. APPLICATION READY
+===================================== */
+
+console.log("SLICE AI app.js loaded successfully.");
+console.log("Image Generator loaded successfully.");
 console.log("SLICE AI Web Search loaded successfully.");
